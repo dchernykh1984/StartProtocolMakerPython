@@ -1516,6 +1516,22 @@ def test_an_unpaid_rider_goes_into_the_protocol_with_all_his_data(win):
     ]
 
 
+def test_a_number_brings_its_start_delay_while_autoshift_is_on(win):
+    # An unpaid rider is opened with no bib, so with no delay: numbered as he is told to
+    # be, he was saved as starting first.
+    win._add_group_row("TT#1", "1-50")
+    win._edit_first_number.setText("1")
+    win._edit_delay.setText("30")
+    win._remember_shift_inputs()
+    win._chk_auto_shift.setChecked(True)
+    for number, delay in (("1", "00:00:00"), ("2", "00:00:30")):
+        win._list_save_as.addItem(f"{number}#Paid#TT#1#1#1991####0 {delay}.000#")
+    win._parse_and_fill_form("NOT_PAID#Owes Money#TT#1#1#1991####0 00:00:00.000#")
+    win._on_get_number()
+    assert win._edit_number.text() == "3"
+    assert win._edit_time_shift.text() == "0 00:01:00.000"
+
+
 def test_two_unpaid_riders_in_the_protocol_share_no_bib(win, monkeypatch):
     # They were told as a duplicate id, and the selection went to one of them.
     for name in ("Owes Money", "Owes Too"):
