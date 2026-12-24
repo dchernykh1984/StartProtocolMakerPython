@@ -89,7 +89,10 @@ later field stays in place. Readers that exist:
   `>` in Windows PowerShell 5.1); any other it tries as UTF-8, a byte order mark in front of it
   skipped (Notepad before Windows 10 1903 writes one, a later Notepad on "UTF-8 with BOM"), then
   cp1251, then Latin-1. A backup that cannot be written (a full disk) is said in a warning and
-  the save goes on; closing then asks whether to exit anyway.
+  the save goes on; closing then asks whether to exit anyway. The protocol file's path is written from the
+  program's folder, out of it too (`../lists/start.txt`), so a folder copied for the next race uses its own
+  file; a file on another drive or volume keeps its whole path (`app.paths.portable_path`; the maintainer,
+  2026-12-24).
 - **Start protocol file**: the protocol list, one line per competitor, UTF-8; it can be pushed to
   an FTP server as well. A file that cannot be written (read-only, held open by Excel, its folder
   gone, a full disk) is said in a warning: the save goes on and the Auto upload is still queued,
