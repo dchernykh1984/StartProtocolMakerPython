@@ -949,6 +949,8 @@ class MainWindow(QMainWindow):
             QMessageBox.information(self, "Get number", "No free numbers.")
         else:
             self._edit_number.setText(result)
+            if self._chk_auto_shift.isChecked():
+                self._on_auto_shift()  # the delay goes by the number
 
     def _on_auto_shift(self) -> None:
         if self._chk_auto_shift.isChecked():
