@@ -638,6 +638,7 @@ class _Recorder:
 
     def __init__(self, error: str = "") -> None:
         self.calls: list[tuple] = []
+        self.at_once = 0  # the most under way at a time, at `slow_site`
         self.error = error
 
     def __call__(self, site_url, token, device_id, items, client_revision):
@@ -782,9 +783,15 @@ def test_auto_send_reports_failures_without_a_dialog(win, uploads, monkeypatch):
 def slow_site(uploads, monkeypatch):
     """The site takes a request and answers once told to; the sends in their thread."""
     answer = threading.Event()
+    counting, under_way = threading.Lock(), []
 
     def slow(*args):
+        with counting:
+            under_way.append(args)
+            uploads.at_once = max(uploads.at_once, len(under_way))
         answer.wait(5)
+        with counting:
+            under_way.remove(args)
         return uploads(*args)
 
     monkeypatch.setattr(mw, "upload_start_list", slow)
@@ -839,6 +846,7 @@ def test_the_button_waits_for_the_automatic_send_under_way(win, uploads, slow_si
     win._on_send_to_site()
     _app.processEvents()  # the first one's answer, taken already, is not taken again
     assert [call[4] for call in uploads.calls] == [1, 2]
+    assert uploads.at_once == 1
     assert win._sending is None
     assert win._auto_send_pending is False
     assert win._auto_send_timer.isActive() is False
@@ -1086,8 +1094,13 @@ def test_a_desk_behind_the_sites_revision_takes_it_and_sends_at_once(
     # 112: one refusal, then the counter is past the site's, saved, and the list sent
     # at once -- not refused every 15 seconds for the next 25 minutes.
     events: list[tuple[str, int]] = []
-    site = _Site(stored=112, names_revision=names_revision, log=events)
+    site = _Site(stored=111, names_revision=names_revision, log=events)
     monkeypatch.setattr(urllib.request, "urlopen", site)
+    _arm_auto_send(win)  # it has sent today, and its lists were taken as its own
+    win._client_revision = 111
+    win._save_all_data()
+    win._on_auto_send_timeout()
+    assert events == [("posted", 112)]
     monkeypatch.setattr(mw.MainWindow, "_write_backup", _REAL_WRITE_BACKUP)
     monkeypatch.setattr(
         mw, "save_backup", lambda **kw: events.append(("saved", kw["client_revision"]))
