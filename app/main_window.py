@@ -1435,6 +1435,7 @@ class MainWindow(QMainWindow):
         # in the protocol list, and this can fire two seconds after the last edit.
         # Never sent unsaved: the backup, not the site, is the record of the list.
         if unwritten := self._write_backup(_BACKUP_FOLDER, _BACKUP_FILENAME):
+            self._client_revision = before
             self._report_sent(False, unwritten)
             return
         self._sending = _Worker(
