@@ -2309,4 +2309,11 @@ def test_save_as_inside_the_folder_goes_along_with_its_copy(win, tmp_path, monke
         )
         win._on_save_as_start()
         kept.append(win._start_protocol_file)
-    assert kept == ["data/start.txt", str(tmp_path.parent / "start.txt")]
+    assert kept == ["data/start.txt", "../start.txt"]
+
+
+def test_a_whole_path_kept_before_is_saved_from_the_folder(win, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    win._start_protocol_file = str(tmp_path / "lists/start.txt")
+    assert _REAL_WRITE_BACKUP(win, "", "backup.txt") == ""
+    assert "lists/start.txt" in (tmp_path / "backup.txt").read_text().splitlines()

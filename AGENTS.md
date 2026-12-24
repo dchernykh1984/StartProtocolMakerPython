@@ -6,10 +6,10 @@ WindowsChronometerPython, records finish and group-start times against the same 
 API; the two share conventions, so most of what follows applies there as well.
 
 Runtime file I/O uses `app.paths.app_path()`: relative paths belong next to the
-portable executable (outside the `.app` bundle on macOS), and absolute paths stay
-unchanged. Keep the path strings stored in backups unchanged; a file picked in a
-dialog inside the program's folder is stored from that folder (`portable_path`), so
-that a copied folder uses its own. Finder may launch
+portable executable (outside the `.app` bundle on macOS). A path is stored from the
+program's folder, out of it too (`../`, `portable_path`), whenever it is saved, so
+that a copied folder uses its own files; only one on another drive or volume stays
+absolute. Finder may launch
 the app with `/` as its working directory; test restored relative protocol paths
 with a different working directory, including saving and uploading the file.
 

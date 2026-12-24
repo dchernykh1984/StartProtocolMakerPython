@@ -579,7 +579,7 @@ class MainWindow(QMainWindow):
                 regexp_from=self._regexp_from,
                 regexp_to=self._regexp_to,
                 ftp_address=self._edit_ftp_address.text(),
-                start_protocol_file=self._start_protocol_file,
+                start_protocol_file=portable_path(self._start_protocol_file),
                 use_all_numbers=self._chk_use_all.isChecked(),
                 auto_shift=self._chk_auto_shift.isChecked(),
                 auto_send=self._chk_auto_send.isChecked(),
