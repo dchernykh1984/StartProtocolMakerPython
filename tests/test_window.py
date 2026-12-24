@@ -1260,6 +1260,20 @@ def test_a_backup_of_the_list_tried_last_is_sent(win, monkeypatch):
     assert site.log == [("posted", 1)]
 
 
+def test_a_backup_that_cannot_be_written_does_not_raise_the_counter(win, monkeypatch):
+    # Nothing went: raised by every try, the counter would pass another desk's list.
+    _arm_auto_send(win)
+    written = mw.MainWindow._write_backup
+    monkeypatch.setattr(mw.MainWindow, "_write_backup", lambda *a: "No space left")
+    for _ in range(5):
+        win._on_send_to_site()
+    monkeypatch.setattr(mw.MainWindow, "_write_backup", written)
+    site = _Site(stored=0)
+    monkeypatch.setattr(urllib.request, "urlopen", site)
+    win._on_send_to_site()
+    assert site.log == [("posted", 1)]
+
+
 def test_a_device_id_typed_in_takes_that_desks_place(win, monkeypatch):
     # The other laptop is dead: its id typed here, this list replaces its last one.
     site = _Site(stored=0)
