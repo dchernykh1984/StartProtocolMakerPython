@@ -480,6 +480,24 @@ def test_a_group_the_site_changed_keeps_its_own_start_delays(
     assert _group_rows(win) == [*rows, ("Elite#5", merged)]
 
 
+def test_a_renamed_group_without_bibs_on_the_site_is_known_by_its_riders(
+    win, monkeypatch
+):
+    # Their bibs, typed at the desk, came out of the first group's: 1 and 2.
+    for row in (("Masters#5", "1-50"), WOMEN):
+        win._add_group_row(*row)
+    rider = "#Runner One#Women#5#1#1990####0 00:00:00.000#r7##"
+    win._list_open.addItem(rider)
+    payload = _elite_payload(None, None)
+    payload["participants"] = [
+        {"id": 7, "last_name": "Runner", "first_name": "One", "category_id": 1}
+    ]
+    monkeypatch.setattr(win, "_fetch_site_payload", lambda: payload)
+    win._on_merge_from_site()
+    assert win._open_items() == [rider.replace("Women", "Elite")]
+    assert _group_rows(win)[2:] == [("Elite#5", WOMEN[1])]
+
+
 def test_a_second_group_of_a_name_starts_by_no_other_groups_delays(win, monkeypatch):
     win._add_group_row("Elite#5", "1-50#1#30")
     payload = _elite_payload(1, 50)

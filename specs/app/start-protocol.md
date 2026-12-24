@@ -77,7 +77,8 @@ later field stays in place. Readers that exist:
   maintainer, 2026-12-24). The `(last name, first name, year)` key only links an old unreferenced line when it is
   the single match, otherwise the line is added and reported as ambiguous. A reference on two
   protocol lines lights the duplicate warning like a repeated bib. **Replace from site** clears the open list first. Both sync groups and their bib
-  ranges, keeping a local AutoShift override (Merge also where the site changed the group's laps, or its name but not its bibs), and leave the protocol list as it is: riders in it with another lap
+  ranges, keeping a local AutoShift override (Merge also where the site changed the group's laps, or its name but not its bibs; a group
+  the site gives no bibs is known by its waiting riders), and leave the protocol list as it is: riders in it with another lap
   count than their group has on the site now -- a race shortened on its day -- are named by group in the message.
 
 ## Files
