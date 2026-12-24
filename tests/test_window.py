@@ -1674,12 +1674,15 @@ def test_a_number_typed_brings_its_delay_and_a_delay_typed_stays(win):
     assert win._edit_time_shift.text() == now != "0 00:00:00.000"
 
 
-def test_a_team_joined_before_its_bib_is_typed_gets_the_bibs_delay(win):
+@pytest.mark.parametrize("ticked", [True, False])
+def test_a_team_joined_before_its_bib_is_typed_gets_the_bibs_delay(win, ticked):
     _prepare_auto_shift(win, "1-50", first="1", delay="30")
+    win._chk_auto_shift.setChecked(ticked)
     win._parse_and_fill_form("#Runner One#Elite#5#1#1991####0 00:00:00.000#")
     win._list_open.addItem("#Runner Two#Elite#5#1#1992####0 00:00:00.000#")
     win._list_open.setCurrentRow(0)
     win._on_add_into_team()
+    win._chk_auto_shift.setChecked(True)
     _type(win._edit_number, "12")
     assert win._edit_time_shift.text() == "0 00:05:30.000"
 

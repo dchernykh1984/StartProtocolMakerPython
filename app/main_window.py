@@ -1182,7 +1182,9 @@ class MainWindow(QMainWindow):
         shift, typed = self._edit_time_shift.text(), self._edit_time_shift.isModified()
         self._parse_and_fill_form(line, team_number or None)
         if typed or not self._chk_auto_shift.isChecked():
-            self._set_own_shift(shift)
+            self._line_shift = shift
+            self._edit_time_shift.setText(shift)
+            self._edit_time_shift.setModified(typed)
 
     def _on_add_into_team(self) -> None:
         if not self._list_open.currentItem():
