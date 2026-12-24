@@ -879,7 +879,7 @@ def refreshed_line(line: str, site_line: str) -> str:
     mine, site = line.split("#"), site_line.split("#")
     if mine[0] in ("", NOT_PAID):
         mine[0] = site[0]
-    if site[2] != mine[2]:
+    if site[2] not in ("", mine[2]):
         mine[3] = ""  # another category's laps
     for field in (1, 2, 3, 5, 6, 7, 8):
         mine[field] = site[field] or mine[field]

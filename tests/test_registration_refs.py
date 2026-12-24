@@ -108,6 +108,12 @@ def test_a_merge_takes_what_the_site_gives_and_wipes_nothing_with_a_blank(refs):
     merged, added, _ = merge_open_lines([mine], [build_competitor_line("", *given)])
     fresh = mine.replace("#A#3#", "#A#9#").replace("#T#C#cash#", "#New#Town#card#")
     assert (merged, added) == ([set_refs(fresh, "r7")], 0)
+    both = [set_refs(mine, "r7")] * 2  # one registration in two lines: both
+    assert merge_open_lines(both, [build_competitor_line("", *given)])[0] == (
+        [set_refs(fresh, "r7")] * 2
+    )
+    no_category = blank.replace("#A#", "##")  # an event may have none on the site
+    assert merge_open_lines([mine], [no_category])[0] == [set_refs(mine, "r7")]
     merged, _, _ = merge_open_lines([mine], [blank.replace("#A#", "#B#")])
     assert parse_competitor_line(merged[0])["group_and_laps"] == "B"  # not A's laps
 
