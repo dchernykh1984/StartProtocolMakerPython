@@ -180,10 +180,11 @@ uv run python -m app.main
 
 The application can fetch participant lists directly from the cycling-site API.
 
-1. Open **Settings -> HTTP** in the application.
-2. Enter the site URL (e.g. `https://cycling.codered.cloud`).
-3. Enter the competition token - find it on the competition detail page when
-   logged in as an organizer or admin.
+1. Enter the site's address in **Site URL** (e.g. `https://universalbicycle.team`).
+2. Enter the competition token in **Token** - find it on the competition detail page
+   when logged in as an organizer or admin.
+3. Press **Load from site (Replace)**, or **Load from site (Merge)** to keep the
+   competitors already loaded.
 
 The application calls `GET /api/v1/participants/?competition_token=<token>` and
 populates the start list automatically. Each line keeps the site registration it came
