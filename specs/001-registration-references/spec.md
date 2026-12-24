@@ -83,8 +83,8 @@ form and type a new entrant; the line has no reference.
 **Acceptance Scenarios**:
 
 1. **Given** a registration renamed on the site after it was loaded, **When** the referee merges
-   from the site again, **Then** the existing open-list line is recognised by its reference and no
-   second line is added.
+   from the site again, **Then** the existing open-list line is recognised by its reference, takes the
+   new name and no second line is added.
 2. **Given** two registrations of one athlete (two distances, same name and year), **When** the
    referee merges from the site twice, **Then** the open list holds exactly two lines, one per
    reference.

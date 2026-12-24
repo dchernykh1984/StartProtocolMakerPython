@@ -59,6 +59,7 @@ from app.models import (
     merge_chip_text,
     merge_number_range,
     merge_open_lines,
+    other_laps,
     parse_competitor_line,
     participant_to_open_line,
     place_typed_chips,
@@ -1356,7 +1357,9 @@ class MainWindow(QMainWindow):
         if data is None:
             return
         lines = self._payload_to_open_lines(data)
-        merged, added, ambiguous = merge_open_lines(self._open_items(), lines)
+        before = self._open_items()
+        merged, added, ambiguous = merge_open_lines(before, lines)
+        updated = sum(a != b for a, b in zip(before, merged, strict=False))
         self._list_open.clear()
         self._list_open.addItems(merged)
         added_groups = self._merge_groups_from_payload(data)
@@ -1371,8 +1374,16 @@ class MainWindow(QMainWindow):
         QMessageBox.information(
             self,
             "Load from site",
-            f"Added {added} new participant(s) and {added_groups} new group(s).{note}",
+            f"Added {added} new participant(s) and {added_groups} new group(s), "
+            f"updated {updated} participant(s).{note}{self._laps_note(data)}",
         )
+
+    def _laps_note(self, data: dict) -> str:
+        """What a load leaves as it was and the referee has to see: groups whose riders
+        in the start protocol have other laps than the site."""
+        rows = categories_to_group_rows(data.get("categories", []))
+        other = other_laps([text for text, _range in rows], self._save_as_items())
+        return "\n\nOther laps than on the site:\n" + "\n".join(other) if other else ""
 
     def _on_replace_from_site(self) -> None:
         data = self._fetch_site_payload()
@@ -1388,7 +1399,7 @@ class MainWindow(QMainWindow):
                 self,
                 "Load from site",
                 "No participants returned; participant list unchanged. "
-                f"Loaded {group_count} group(s).",
+                f"Loaded {group_count} group(s).{self._laps_note(data)}",
             )
             return
         self._list_open.clear()
@@ -1398,7 +1409,8 @@ class MainWindow(QMainWindow):
         QMessageBox.information(
             self,
             "Load from site",
-            f"Loaded {len(lines)} participant(s) and {group_count} group(s).",
+            f"Loaded {len(lines)} participant(s) and {group_count} group(s)."
+            f"{self._laps_note(data)}",
         )
 
     def _upload_to_site(self) -> tuple[bool, str]:

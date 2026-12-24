@@ -20,6 +20,7 @@ from app.models import (
     duplicate_ref_row,
     has_refs_field,
     merge_open_lines,
+    other_laps,
     parse_competitor_line,
     participant_to_open_line,
     set_refs,
@@ -31,9 +32,15 @@ _app = QApplication.instance() or QApplication([])
 OLD = "120#Ivanov Ivan#M40#3#1#1984#T#C##0 00:00:00.000#"
 
 
-def _line(name: str, year: str = "1990", refs: str = "", number: str = "") -> str:
+def _line(
+    name: str,
+    year: str = "1990",
+    refs: str = "",
+    number: str = "",
+    group: str = "M40#3",
+) -> str:
     return build_competitor_line(
-        number, name, "M40#3", "1", year, "T", "C", "", "0 00:00:00.000", refs
+        number, name, group, "1", year, "T", "C", "", "0 00:00:00.000", refs
     )
 
 
@@ -73,6 +80,31 @@ def test_two_registrations_of_one_person_stay_two_lines():
     assert added == 1 and len(merged) == 2
     again, added, _ = merge_open_lines(merged, [_line("Ivanov Ivan", refs="r1")])
     assert added == 0 and len(again) == 2
+
+
+def test_a_known_line_takes_what_the_site_says_now_and_keeps_what_the_desk_gave():
+    desk = ("0 00:00:30.000", "r7", "A1")  # the delay, the reference, the chips
+    was = ("Ivanov Ivan", "A#3", "2", "1984", "Old", "X", "")
+    now = _line("Ivanova Inna", year="1985", refs="r7", group="B#9")
+    for number, paid in (("NOT_PAID", ""), ("", "NOT_PAID"), ("17", "NOT_PAID")):
+        site = now if not paid else paid + now
+        kept = [build_competitor_line(number, *was, *desk), _line("Petrov", refs="r8")]
+        merged, added, _ = merge_open_lines(kept, [site])
+        assert (added, merged[1]) == (0, kept[1])
+        line = parse_competitor_line(merged[0])
+        assert line["number"] == ("17" if number == "17" else paid)
+        assert (line["name"], line["group_and_laps"]) == ("Ivanova Inna", "B#9")
+        assert (line["year_of_birth"], line["stage"]) == ("1985", "2")
+        assert (line["time_shift"], line["refs"], line["chips"]) == desk
+
+
+def test_groups_of_the_protocol_with_other_laps_than_the_site_are_named():
+    groups = ("Elite#1", "Elite#1", "Elite#9", "Juniors#3", "Local#2", "Open")
+    protocol = [_line("A", group=group) for group in groups]
+    assert other_laps(["Elite#9", "Juniors#3", "Open#4"], protocol) == [
+        "Elite: 2 rider(s) of the start protocol with 1 lap(s), 9 on the site",
+        "Open: 1 rider(s) of the start protocol with no lap(s), 4 on the site",
+    ]
 
 
 def test_an_old_unlinked_line_takes_the_reference_when_it_is_the_only_match():

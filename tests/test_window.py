@@ -468,6 +468,31 @@ def test_merge_counts_only_groups_it_added(win, monkeypatch):
     assert "0 new group(s)" in messages[0]
 
 
+@pytest.mark.parametrize("load", ["_on_merge_from_site", "_on_replace_from_site"])
+def test_a_load_says_what_it_changed_and_which_groups_race_other_laps(
+    win, monkeypatch, load
+):
+    win._list_open.addItem("NOT_PAID#Old Name#Elite#1#1#1990#T#C##0 00:00:00.000#r7##")
+    win._list_save_as.addItem("7#Runner One#Elite#1#1#1990#T#C##0 00:00:00.000#")
+    messages: list[str] = []
+    monkeypatch.setattr(
+        mw.QMessageBox, "information", lambda *a, **k: messages.append(a[2])
+    )
+    rider = {"id": 7, "last_name": "New", "first_name": "Name", "birth_year": 1990}
+    payload = {**_elite_payload(), "participants": [{**rider, "category_id": 1}]}
+    monkeypatch.setattr(win, "_fetch_site_payload", lambda: payload)
+    getattr(win, load)()
+    assert [line.split("#")[:4] for line in win._open_items()] == [
+        ["", "New Name", "Elite", "5"]
+    ]
+    assert ("updated 1 participant(s)" in messages[0]) == (load[4:9] == "merge")
+    assert (
+        "Elite: 1 rider(s) of the start protocol with 1 lap(s), 5 on the site"
+        in messages[0]
+    )
+    assert win._save_as_items()[0].startswith("7#Runner One#Elite#1#")
+
+
 def test_merge_refreshes_every_row_of_a_duplicated_group(win, monkeypatch):
     # Nothing stops a group text being added twice, and "Get number" resolves it with
     # findItems(...)[0] -- so refreshing only one row leaves the used one stale.
