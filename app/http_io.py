@@ -59,7 +59,7 @@ def upload_start_list(
     Raises:
         RevisionConflictError: On HTTP 409, the site's revision named if it says it.
         ValueError: On any other HTTP error (in the site's own words when it gives
-            them), network error, or invalid JSON response.
+            them), an address that redirects, network error, or invalid JSON response.
     """
     url = site_url.rstrip("/") + "/api/v1/start-list/"
     payload = json.dumps(
@@ -80,6 +80,13 @@ def upload_start_list(
         with urllib.request.urlopen(req, timeout=10) as resp:  # noqa: S310
             data = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
+        if exc.url != req.full_url:
+            # urllib follows a redirect with a GET: the list is lost on the way, and the
+            # site's answer blames the request.
+            to = urllib.parse.urlsplit(exc.url)
+            raise ValueError(
+                f"the Site URL redirects to {to.scheme}://{to.netloc}: put that there"
+            ) from exc
         message = f"HTTP {exc.code}: {_site_reason(exc)}"
         if exc.code == http.HTTPStatus.CONFLICT:
             raise RevisionConflictError(message) from exc
