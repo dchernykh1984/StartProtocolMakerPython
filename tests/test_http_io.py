@@ -17,6 +17,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from app.http_io import (
+    NotSentError,
     RevisionConflictError,
     fetch_participants,
     fetch_start_list_revision,
@@ -211,6 +212,18 @@ class TestUploadStartList:
                 upload_start_list(
                     "https://example.com", "tok", "dev", [], client_revision=1
                 )
+
+    def test_only_a_list_that_never_left_is_said_not_sent(self) -> None:
+        # Of one whose answer broke off the site may hold a copy: it goes again at the
+        # same revision, where the counter would otherwise go back.
+        lost = TimeoutError("timed out"), http.client.IncompleteRead(b"")
+        for exc in (urllib.error.URLError("down"), *lost):
+            with (
+                patch("urllib.request.urlopen", side_effect=exc),
+                pytest.raises(ValueError) as said,
+            ):
+                upload_start_list("https://example.com", "tok", "dev", [], 1)
+            assert isinstance(said.value, NotSentError) == (exc not in lost)
 
     def test_null_count_raises_value_error(self) -> None:
         with patch(
