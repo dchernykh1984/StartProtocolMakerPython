@@ -110,7 +110,8 @@ def test_one_reference_on_two_protocol_lines_is_reported():
     # The line above, as for a repeated bib: the one that a line saved anew replaces.
     assert duplicate_ref_row([*lines, _line("C", refs="r2,r3", number="3")]) == 1
     # Copied from the open list once more: the copy goes, not the line with the bib.
-    assert duplicate_ref_row([*lines, _line("A", refs="r1", number="")]) == 2
+    for no_bib in ("", "NOT_PAID"):
+        assert duplicate_ref_row([*lines, _line("A", refs="r1", number=no_bib)]) == 2
 
 
 # -- the window -----------------------------------------------------------------------
