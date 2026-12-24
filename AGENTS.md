@@ -7,7 +7,9 @@ API; the two share conventions, so most of what follows applies there as well.
 
 Runtime file I/O uses `app.paths.app_path()`: relative paths belong next to the
 portable executable (outside the `.app` bundle on macOS), and absolute paths stay
-unchanged. Keep the path strings stored in backups unchanged. Finder may launch
+unchanged. Keep the path strings stored in backups unchanged; a file picked in a
+dialog inside the program's folder is stored from that folder (`portable_path`), so
+that a copied folder uses its own. Finder may launch
 the app with `/` as its working directory; test restored relative protocol paths
 with a different working directory, including saving and uploading the file.
 

@@ -205,7 +205,8 @@ device id, so re-sending overwrites this device's previous upload.
 
 A second start desk needs a device id of its own, or the two desks' lists would take
 each other's place on the site: copy the folder before the first rider is added and
-clear the **Device ID** field in the copy; the next send gives it a new one.
+clear the **Device ID** field in the copy; the next send gives it a new one. If both
+have sent already, clear it on the desk that is told of another computer.
 
 Tick **Auto** next to that button to have every change uploaded on its own. Edits
 are collected for a couple of seconds and sent as a single upload; the outcome
