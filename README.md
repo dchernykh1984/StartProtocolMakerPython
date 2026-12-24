@@ -202,6 +202,10 @@ layout) stops the save until it is fixed.
 **Send start list to site** posts the current protocol to the site, keyed by the
 device id, so re-sending overwrites this device's previous upload.
 
+A second start desk needs a device id of its own, or the two desks' lists would take
+each other's place on the site: copy the folder before the first rider is added and
+clear the **Device ID** field in the copy; the next send gives it a new one.
+
 Tick **Auto** next to that button to have every change uploaded on its own. Edits
 are collected for a couple of seconds and sent as a single upload; the outcome
 (or the error, retried every 15 seconds until it goes through) is shown under the
