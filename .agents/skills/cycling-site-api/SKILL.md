@@ -54,7 +54,9 @@ stored`, `A different start list is already stored at revision 112`), and
 `GET /api/v1/start-list/?competition_token=<token>` gives every device's
 `client_revision`. On a 409 Start Protocol Maker moves its counter past the site's,
 saves it and sends again at once: a counter put back by Load backup would otherwise be
-refused on every retry until it climbed past the site's, one step per retry.
+refused on every retry until it climbed past the site's, one step per retry. It does so
+once for a list loaded: when the site has taken the list already, the newer one is another
+computer's under a copied device id, so the counter stays put and the referee is told.
 
 ## Line formats
 

@@ -101,6 +101,11 @@ later field stays in place. Readers that exist:
   names, else this device's in `GET /api/v1/start-list/` -- plus one, is saved, and the list is
   sent again at once, once, so the desk's current list goes through. A refusal is shown in the
   site's own words (`HTTP 409: A newer start list (revision 113) is already stored`).
+- That is done once for a list loaded (at the start, by Load backup). Once the site has taken the
+  list, a 409 under the same site, token and device id is another computer's newer list: a folder
+  copied for a second desk carries the id along. The counter then stays where it is, so no retry
+  climbs past the other's revision and replaces its list, and the referee is told to clear the
+  Device ID field, which gives this computer an id of its own.
 - With **Auto** ticked, edits are sent 2 seconds after the last one; a failure is shown under the
   button and retried every 15 seconds. The backup is written before every send, and nothing
   is sent while it cannot be: the backup, not the site, is the record of the list. A send runs in

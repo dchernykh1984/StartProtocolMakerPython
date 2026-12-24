@@ -1130,6 +1130,46 @@ def test_a_list_still_refused_says_the_sites_reason_and_is_retried(win, monkeypa
     assert win._auto_send_timer.isActive()
 
 
+def test_two_desks_under_one_device_id_do_not_replace_each_others_list(
+    win, monkeypatch
+):
+    # A folder copied for a second desk carries the Device ID along. The site has taken
+    # this desk's list, then the other desk's: from here on this one is told, and what
+    # it is told ends it.
+    site = _Site(stored=0)
+    monkeypatch.setattr(urllib.request, "urlopen", site)
+    _arm_auto_send(win)
+    win._auto_send_pending = True
+    win._on_auto_send_timeout()
+    assert win._lbl_auto_send_status.text().startswith("auto: Sent 1 competitor(s)")
+    theirs = (win._client_revision + 3, ["11#The Other Desk#Elite#5#1#1990#T#C##"])
+    site.lists["dev"] = theirs
+    win._auto_send_pending = True
+    for _ in range(6):  # raised by every retry, the counter would pass the other's
+        win._on_auto_send_timeout()
+    assert site.lists == {"dev": theirs}
+    assert "Another computer" in win._lbl_auto_send_status.text()
+    assert win._auto_send_timer.isActive()
+    win._edit_device_id.clear()
+    win._on_auto_send_timeout()
+    own_id = win._edit_device_id.text()
+    assert site.lists.keys() == {"dev", own_id}
+    assert site.lists["dev"] == theirs
+    assert site.lists[own_id][1] == win._save_as_items()
+
+
+def test_a_device_id_typed_in_takes_that_desks_place(win, monkeypatch):
+    # The other laptop is dead: its id typed here, this list replaces its last one.
+    site = _Site(stored=0)
+    site.lists["dead"] = (40, ["9#Somebody Else#Elite#5#1#1990#T#C##"])
+    monkeypatch.setattr(urllib.request, "urlopen", site)
+    _arm_auto_send(win)
+    win._on_send_to_site()
+    win._edit_device_id.setText("dead")
+    win._on_send_to_site()
+    assert site.lists["dead"] == (41, win._save_as_items())
+
+
 @pytest.mark.parametrize(
     ("stored", "said"),
     [

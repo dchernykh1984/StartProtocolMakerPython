@@ -77,6 +77,10 @@ _AUTO_SEND_DELAY_MS = 2000
 # A failed upload cannot wait for the next edit: registration goes quiet exactly
 # when the list matters most, so auto mode keeps retrying on its own.
 _AUTO_SEND_RETRY_MS = 15000
+_SAME_DEVICE_ID = (
+    "Another computer sends its list under this Device ID, so this one is not sent "
+    "over it. Clear the Device ID field here: this computer gets an id of its own"
+)
 
 
 def _post_list(
@@ -107,6 +111,7 @@ class _Worker(QThread):
     ) -> None:
         super().__init__()
         self._request = request
+        self.sent_as = request[:3]  # the site, the token and the device id
         self.again = again  # sent at once after a refusal, the site's revision taken
         self.answer: object = None
 
@@ -130,6 +135,8 @@ class MainWindow(QMainWindow):
         self._auto_send_pending: bool = False
         self._sending: _Worker | None = None  # the send under way, one at a time
         self._sent: tuple[bool, str] = (True, "")  # how the last one ended
+        # What the site has taken this list under since it was loaded.
+        self._taken_as: tuple[str, str, str] | None = None
         self._typed_first_number: str = ""
         self._open_search = SearchIndex()
         self._save_as_search = SearchIndex()
@@ -667,6 +674,7 @@ class MainWindow(QMainWindow):
         # referees' uploads apart (re-posting the same id overwrites that device).
         self._edit_device_id.setText(data.get("device_id") or uuid.uuid4().hex)
         self._client_revision = data.get("client_revision", 0)
+        self._taken_as = None  # a list just loaded may stand behind the site's
         self._start_protocol_file = data["start_protocol_file"]
         self._chk_use_all.setChecked(data["use_all_numbers"])
         self._chk_auto_shift.setChecked(data["auto_shift"])
@@ -1399,19 +1407,25 @@ class MainWindow(QMainWindow):
         worker.wait()  # it has answered; destroyed before its thread ends it aborts
         self._sending = None
         answer = worker.answer
-        if (
-            isinstance(answer, RevisionConflictError)
-            and answer.stored is not None
-            and not worker.again
-        ):
-            # The site holds this device's list at a revision the counter has not
-            # passed (a backup loaded): take the site's and send this list at once,
-            # rather than be refused on every retry until the counter catches up.
-            self._client_revision = max(self._client_revision, answer.stored)
-            self._send_list(again=True)
-        elif isinstance(answer, Exception):
+        if isinstance(answer, RevisionConflictError) and not worker.again:
+            if worker.sent_as == self._taken_as:
+                # The newer list is another computer's. The counter stays put: raised
+                # try by try it would pass theirs, and this list would replace it.
+                self._client_revision -= 1
+                self._report_sent(False, _SAME_DEVICE_ID)
+                return
+            if answer.stored is not None:
+                # The site holds this device's list at a revision the counter has not
+                # passed (a backup loaded): take the site's and send this list at once,
+                # rather than be refused on every retry until the counter catches up.
+                self._client_revision = max(self._client_revision, answer.stored)
+                self._taken_as = worker.sent_as
+                self._send_list(again=True)
+                return
+        if isinstance(answer, Exception):
             self._report_sent(False, str(answer))
         else:
+            self._taken_as = worker.sent_as
             self._report_sent(True, f"Sent {answer} competitor(s)")
 
     def _settle_sending(self) -> None:
