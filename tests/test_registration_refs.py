@@ -98,6 +98,20 @@ def test_a_known_line_takes_what_the_site_says_now_and_keeps_what_the_desk_gave(
         assert (line["time_shift"], line["refs"], line["chips"]) == desk
 
 
+@pytest.mark.parametrize("refs", ["r7", ""])  # known by its reference, or by its name
+def test_a_merge_takes_what_the_site_gives_and_wipes_nothing_with_a_blank(refs):
+    mine = f"5#Ivanov Ivan#A#3#1#1984#T#C#cash#0 00:00:00.000#{refs}#1001 1002#more"
+    blank = "#Ivanov Ivan#A##1#1984####0 00:00:00.000#r7##"
+    merged, added, _ = merge_open_lines([mine], [blank])
+    assert (merged, added) == ([set_refs(mine, "r7")], 0)
+    given = ("Ivanov Ivan", "A#9", "1", "1984", "New", "Town", "card", "", "r7")
+    merged, added, _ = merge_open_lines([mine], [build_competitor_line("", *given)])
+    fresh = mine.replace("#A#3#", "#A#9#").replace("#T#C#cash#", "#New#Town#card#")
+    assert (merged, added) == ([set_refs(fresh, "r7")], 0)
+    merged, _, _ = merge_open_lines([mine], [blank.replace("#A#", "#B#")])
+    assert parse_competitor_line(merged[0])["group_and_laps"] == "B"  # not A's laps
+
+
 def test_groups_of_the_protocol_with_other_laps_than_the_site_are_named():
     groups = ("Elite#1", "Elite#1", "Elite#9", "Juniors#3", "Local#2", "Open")
     protocol = [_line("A", group=group) for group in groups]

@@ -133,7 +133,8 @@ form and type a new entrant; the line has no reference.
 - **FR-006**: Merge from site matches a line by reference. Different non-empty references are
   different registrations even with equal names and years (one person entered for two distances).
   The legacy `(last name, first name, year)` key is used only against an existing line without any
-  reference, and only when exactly one such line matches; that line then takes the reference.
+  reference, and only when exactly one such line matches; that line then takes the reference. A line
+  matched either way takes what the site says of the registration now, and keeps what it leaves blank.
   Otherwise the site's line is added and the ambiguity is reported, never merged silently.
 - **FR-007**: The duplicate indicator also reports a reference used on two protocol lines.
 - **FR-008**: The start list upload, the start protocol file, FTP push and the backup carry the
