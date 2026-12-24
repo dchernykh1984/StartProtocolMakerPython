@@ -1624,17 +1624,18 @@ def test_selecting_an_unpaid_rider_keeps_the_marking(win):
 
 def test_an_unpaid_rider_goes_into_the_protocol_with_all_his_data(win):
     # By design: at the desk only the money is left to take and a number to give.
-    win._add_group_row("Elite#5", "11-50")
-    win._parse_and_fill_form("NOT_PAID#Owes Money#Elite#5#1#1991####0 00:00:00.000#")
+    line = "NOT_PAID#Owes Money#Elite#5#1#1991#Team#City#m@x.y#0 00:00:00.000#r7#A1#"
+    win._list_open.addItem(line)
+    win._list_open.setCurrentRow(0)
+    win._on_open_to_protocol()
+    win._on_edit_open()
     win._on_save_to_file()
-    assert [line.split("#")[:2] for line in win._save_as_items()] == [
-        ["NOT_PAID", "Owes Money"]
-    ]
+    assert win._save_as_items() == [line, line]
 
 
 def test_a_number_brings_its_start_delay_while_autoshift_is_on(win):
-    # An unpaid rider is opened with no bib, so with no delay: numbered as he is told to
-    # be, he was saved as starting first.
+    # An unpaid rider is opened with no bib, so with no delay: given a number, he was
+    # saved as starting first.
     win._add_group_row("TT#1", "1-50")
     win._edit_first_number.setText("1")
     win._edit_delay.setText("30")
