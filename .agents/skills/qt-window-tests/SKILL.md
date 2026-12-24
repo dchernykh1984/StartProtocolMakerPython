@@ -34,6 +34,8 @@ def win(monkeypatch):
     monkeypatch.setattr(mw, "load_backup", lambda path: _empty_backup())
     monkeypatch.setattr(mw.MainWindow, "_write_backup", lambda self, f, n: None)
     monkeypatch.setattr(mw, "write_start_protocol", lambda *a, **k: None)
+    # A send to the site runs in a thread; here it has its answer when it returns.
+    monkeypatch.setattr(mw._Worker, "start", mw._Worker.run)
     w = mw.MainWindow()
     monkeypatch.setattr(mw.QMessageBox, "information", lambda *a, **k: None)
     monkeypatch.setattr(mw.QMessageBox, "warning", lambda *a, **k: None)

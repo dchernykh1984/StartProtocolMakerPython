@@ -9,7 +9,7 @@ import uuid
 from pathlib import Path
 from urllib.parse import urlparse
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -79,6 +79,45 @@ _AUTO_SEND_DELAY_MS = 2000
 _AUTO_SEND_RETRY_MS = 15000
 
 
+def _post_list(
+    site_url: str, token: str, device_id: str, items: list[str], revision: int
+) -> int:
+    """Upload the list; a refusal as stale names the site's revision, None if it holds
+    no list of this device."""
+    try:
+        return upload_start_list(site_url, token, device_id, items, revision)
+    except RevisionConflictError as refused:
+        if refused.stored is None:
+            refused.stored = fetch_start_list_revision(site_url, token, device_id)
+        raise
+
+
+class _Worker(QThread):
+    """Sends one list off the window's thread: a link that takes a request and carries
+    nothing holds it for ten seconds, and the desk goes on typing meanwhile.
+
+    ``done`` (delivered on the window's thread) carries the worker itself, ``answer``
+    how many riders the site stored, or the error.
+    """
+
+    done = Signal(object)
+
+    def __init__(
+        self, request: tuple[str, str, str, list[str], int], again: bool
+    ) -> None:
+        super().__init__()
+        self._request = request
+        self.again = again  # sent at once after a refusal, the site's revision taken
+        self.answer: object = None
+
+    def run(self) -> None:
+        try:
+            self.answer = _post_list(*self._request)
+        except Exception as exc:  # said under the button, never raised in the thread
+            self.answer = exc
+        self.done.emit(self)
+
+
 class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
@@ -89,6 +128,8 @@ class MainWindow(QMainWindow):
         self._regexp_to: str = ""
         self._client_revision: int = 0
         self._auto_send_pending: bool = False
+        self._sending: _Worker | None = None  # the send under way, one at a time
+        self._sent: tuple[bool, str] = (True, "")  # how the last one ended
         self._typed_first_number: str = ""
         self._open_search = SearchIndex()
         self._save_as_search = SearchIndex()
@@ -594,6 +635,7 @@ class MainWindow(QMainWindow):
     def _load_backup(self, path: str) -> None:
         # Whatever was queued belongs to the list being replaced (possibly another
         # competition, with its own token and revision), so drop it.
+        self._settle_sending()
         self._auto_send_timer.stop()
         self._auto_send_pending = False
         self._lbl_auto_send_status.setText("")  # it described the previous list
@@ -1311,63 +1353,84 @@ class MainWindow(QMainWindow):
         )
 
     def _upload_to_site(self) -> tuple[bool, str]:
-        """Upload the save list (right list) to the site for this device.
+        """Upload the save list (right list) to the site for this device and wait for
+        the answer: the button's press, and what is owed when the window closes.
 
-        Returns (succeeded, message); the message is shown either way, so the auto
-        mode can report a failure without a modal dialog.
+        Returns (succeeded, message).
         """
+        self._settle_sending()
+        self._send_list()
+        self._settle_sending()
+        return self._sent
+
+    def _send_list(self, again: bool = False) -> None:
+        """Start sending the save list; ``_on_sent`` takes the answer."""
+        self._auto_send_timer.stop()
+        self._auto_send_pending = False  # an edit made from here on is owed anew
         site_url = self._edit_http_site_url.text().strip()
         token = self._edit_http_token.text().strip()
         device_id = self._edit_device_id.text().strip()
         if not site_url or not token:
-            return False, "Site URL and Token must be set"
+            self._report_sent(False, "Site URL and Token must be set")
+            return
         if not device_id:
             device_id = uuid.uuid4().hex
             self._edit_device_id.setText(device_id)
         # Bump the per-device counter on every send so the server can order uploads and
         # reject a delayed/reordered one; persist it (with the list) before sending.
         self._client_revision += 1
-        items = self._save_as_items()
-        try:
-            try:
-                count = self._save_and_send(site_url, token, device_id, items)
-            except RevisionConflictError as refused:
-                # The site holds this device's list at a revision the counter has not
-                # passed (a backup loaded): take the site's and send this list at once,
-                # rather than be refused on every retry until the counter catches up.
-                stored = refused.stored
-                if stored is None:
-                    stored = fetch_start_list_revision(site_url, token, device_id)
-                if stored is None:
-                    raise
-                self._client_revision = max(self._client_revision, stored) + 1
-                count = self._save_and_send(site_url, token, device_id, items)
-        except ValueError as exc:
-            return False, str(exc)
-        return True, f"Sent {count} competitor(s)"
-
-    def _save_and_send(
-        self, site_url: str, token: str, device_id: str, items: list[str]
-    ) -> int:
-        """Send the list under the current counter once the backup holds both."""
         # Persist the device id, the counter and the current list -- but only that:
         # a full save would also re-run the duplicate check, which moves the selection
         # in the protocol list, and this can fire two seconds after the last edit.
         # Never sent unsaved: the backup, not the site, is the record of the list.
         if unwritten := self._write_backup(_BACKUP_FOLDER, _BACKUP_FILENAME):
-            raise ValueError(unwritten)
-        return upload_start_list(
-            site_url, token, device_id, items, self._client_revision
+            self._report_sent(False, unwritten)
+            return
+        items = self._save_as_items()
+        self._sending = _Worker(
+            (site_url, token, device_id, items, self._client_revision), again
         )
+        self._sending.done.connect(self._on_sent)
+        self._sending.start()
+
+    def _on_sent(self, worker: _Worker) -> None:
+        if worker is not self._sending:
+            return  # its answer was waited for, and taken then
+        worker.wait()  # it has answered; destroyed before its thread ends it aborts
+        self._sending = None
+        answer = worker.answer
+        if (
+            isinstance(answer, RevisionConflictError)
+            and answer.stored is not None
+            and not worker.again
+        ):
+            # The site holds this device's list at a revision the counter has not
+            # passed (a backup loaded): take the site's and send this list at once,
+            # rather than be refused on every retry until the counter catches up.
+            self._client_revision = max(self._client_revision, answer.stored)
+            self._send_list(again=True)
+        elif isinstance(answer, Exception):
+            self._report_sent(False, str(answer))
+        else:
+            self._report_sent(True, f"Sent {answer} competitor(s)")
+
+    def _settle_sending(self) -> None:
+        """Wait for the send under way and take its answer: two at once could reach the
+        site in the wrong order."""
+        while self._sending is not None:
+            self._sending.wait()
+            self._on_sent(self._sending)
+
+    def _report_sent(self, ok: bool, message: str) -> None:
+        self._sent = ok, message
+        if not ok:
+            self._auto_send_pending = True
+            self._retry_auto_send_later()
+        self._report_auto_send(ok, message)
 
     def _on_send_to_site(self) -> None:
         """Upload the current save list on demand (the button)."""
-        self._auto_send_timer.stop()
         ok, message = self._upload_to_site()
-        self._auto_send_pending = not ok
-        if not ok:
-            self._retry_auto_send_later()
-        self._report_auto_send(ok, message)
         if ok:
             QMessageBox.information(self, "Send to site", message)
         else:
@@ -1405,11 +1468,10 @@ class MainWindow(QMainWindow):
         self._auto_send_timer.stop()
         if not self._auto_send_pending or not self._chk_auto_send.isChecked():
             return
-        ok, message = self._upload_to_site()
-        self._auto_send_pending = not ok
-        if not ok:
-            self._retry_auto_send_later()
-        self._report_auto_send(ok, message)
+        if self._sending is not None:  # one at a time: this one waits for it
+            self._auto_send_timer.start(_AUTO_SEND_DELAY_MS)
+            return
+        self._send_list()
 
     def _retry_auto_send_later(self) -> None:
         """Re-arm after a failed upload; an edit may never come to trigger one."""
@@ -1434,11 +1496,12 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event) -> None:  # noqa: N802
         reply = QMessageBox.question(self, "Warning", "Are you sure to exit?")
         if reply == QMessageBox.StandardButton.Yes:
-            self._auto_send_timer.stop()
+            self._settle_sending()
             if self._auto_send_pending and self._chk_auto_send.isChecked():
                 # Flush what the debounce window still holds; a failure is retried only
                 # if the window then stays open.
-                self._auto_send_pending = not self._upload_to_site()[0]
+                self._upload_to_site()
+            self._auto_send_timer.stop()
             if unwritten := self._write_backup("data", "spm_backup.txt"):
                 answer = QMessageBox.question(
                     self,

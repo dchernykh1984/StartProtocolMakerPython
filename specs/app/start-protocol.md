@@ -103,7 +103,9 @@ later field stays in place. Readers that exist:
   site's own words (`HTTP 409: A newer start list (revision 113) is already stored`).
 - With **Auto** ticked, edits are sent 2 seconds after the last one; a failure is shown under the
   button and retried every 15 seconds. The backup is written before every send, and nothing
-  is sent while it cannot be: the backup, not the site, is the record of the list.
+  is sent while it cannot be: the backup, not the site, is the record of the list. A send runs in
+  a thread of its own, one at a time, so a slow link never stops the window; the button, Load
+  backup and closing wait for the one under way.
 
 ## Timing chips
 
