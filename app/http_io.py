@@ -22,6 +22,10 @@ class RevisionConflictError(ValueError):
         self.stored = int(named.group(1)) if named else None
 
 
+class NotSentError(ValueError):
+    """The list never reached the site: no network, no such host, nothing listening."""
+
+
 def _site_reason(exc: urllib.error.HTTPError) -> str:
     """The site's own words for a refusal (its JSON ``detail``), else the status."""
     try:
@@ -92,7 +96,7 @@ def upload_start_list(
             raise RevisionConflictError(message) from exc
         raise ValueError(message) from exc
     except urllib.error.URLError as exc:
-        raise ValueError(f"Connection error: {exc.reason}") from exc
+        raise NotSentError(f"Connection error: {exc.reason}") from exc
     except OSError as exc:
         # urllib only wraps failures raised while sending; a socket timeout or a
         # dropped connection while reading the response surfaces as a bare OSError,

@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.http_io import (
+    NotSentError,
     RevisionConflictError,
     fetch_participants,
     fetch_start_list_revision,
@@ -107,17 +108,18 @@ class _Worker(QThread):
     done = Signal(object)
 
     def __init__(
-        self, request: tuple[str, str, str, list[str], int], again: bool
+        self, request: tuple[str, str, str, list[str], int], again: bool, before: int
     ) -> None:
         super().__init__()
-        self._request = request
+        self.request = request
         self.sent_as = request[:3]  # the site, the token and the device id
         self.again = again  # sent at once after a refusal, the site's revision taken
+        self.before = before  # the counter before this send
         self.answer: object = None
 
     def run(self) -> None:
         try:
-            self.answer = _post_list(*self._request)
+            self.answer = _post_list(*self.request)
         except Exception as exc:  # said under the button, never raised in the thread
             self.answer = exc
         self.done.emit(self)
@@ -135,6 +137,8 @@ class MainWindow(QMainWindow):
         self._auto_send_pending: bool = False
         self._sending: _Worker | None = None  # the send under way, one at a time
         self._sent: tuple[bool, str] = (True, "")  # how the last one ended
+        # What the last send carried, if its answer was lost: the site may have it.
+        self._unanswered: tuple[str, str, str, list[str]] | None = None
         # What the site has taken this list under since it was loaded.
         self._taken_as: tuple[str, str, str] | None = None
         self._typed_first_number: str = ""
@@ -1389,8 +1393,12 @@ class MainWindow(QMainWindow):
             device_id = uuid.uuid4().hex
             self._edit_device_id.setText(device_id)
         # Bump the per-device counter on every send so the server can order uploads and
-        # reject a delayed/reordered one; persist it (with the list) before sending.
-        self._client_revision += 1
+        # reject a delayed/reordered one; persist it (with the list) before sending. The
+        # same list tried again keeps its revision, as the site takes it: raised try by
+        # try the counter would pass the list of another computer with this device id.
+        items, before = self._save_as_items(), self._client_revision
+        if (site_url, token, device_id, items) != self._unanswered:
+            self._client_revision += 1
         # Persist the device id, the counter and the current list -- but only that:
         # a full save would also re-run the duplicate check, which moves the selection
         # in the protocol list, and this can fire two seconds after the last edit.
@@ -1398,9 +1406,8 @@ class MainWindow(QMainWindow):
         if unwritten := self._write_backup(_BACKUP_FOLDER, _BACKUP_FILENAME):
             self._report_sent(False, unwritten)
             return
-        items = self._save_as_items()
         self._sending = _Worker(
-            (site_url, token, device_id, items, self._client_revision), again
+            (site_url, token, device_id, items, self._client_revision), again, before
         )
         self._sending.done.connect(self._on_sent)
         self._sending.start()
@@ -1413,9 +1420,8 @@ class MainWindow(QMainWindow):
         answer = worker.answer
         if isinstance(answer, RevisionConflictError) and not worker.again:
             if worker.sent_as == self._taken_as:
-                # The newer list is another computer's. The counter stays put: raised
-                # try by try it would pass theirs, and this list would replace it.
-                self._client_revision -= 1
+                # The newer list is another computer's: the counter stays put.
+                self._client_revision = worker.before
                 self._report_sent(False, _SAME_DEVICE_ID)
                 return
             if answer.stored is not None:
@@ -1423,9 +1429,15 @@ class MainWindow(QMainWindow):
                 # passed (a backup loaded): take the site's and send this list at once,
                 # rather than be refused on every retry until the counter catches up.
                 self._client_revision = max(self._client_revision, answer.stored)
+                self._unanswered = None
                 self._taken_as = worker.sent_as
                 self._send_list(again=True)
                 return
+        if isinstance(answer, NotSentError):
+            self._client_revision = worker.before
+        elif not isinstance(answer, RevisionConflictError):
+            lost = isinstance(answer, Exception)
+            self._unanswered = worker.request[:4] if lost else None
         if isinstance(answer, Exception):
             self._report_sent(False, str(answer))
         else:

@@ -98,7 +98,9 @@ later field stays in place. Readers that exist:
   Text field separators (`#` and line breaks) become spaces before serialization,
   including category names, so supplied text cannot shift the registration reference.
 - `POST /api/v1/start-list/` sends the protocol list as `items` with `device_id` and an increasing
-  `client_revision`; the site keeps one snapshot per device and answers 409 to a stale one.
+  `client_revision`; the site keeps one snapshot per device and answers 409 to a stale one. A try
+  that never left, for want of a network, does not raise the counter; the same list tried again
+  after an answer was lost goes at the revision it had, which the site takes.
 - A 409 means the site holds this device's list at a revision the counter has not passed (Load
   backup puts the counter back). The counter then takes the site's revision -- the one the 409
   names, else this device's in `GET /api/v1/start-list/` -- plus one, is saved, and the list is
