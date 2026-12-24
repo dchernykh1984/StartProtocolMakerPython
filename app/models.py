@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import time
 import unicodedata
+from collections import Counter
 
 from app.paths import app_path
 
@@ -871,22 +872,50 @@ def participant_merge_key(line: str) -> tuple[str, str, str]:
     return (last_name, first_name, year)
 
 
+def refreshed_line(line: str, site_line: str) -> str:
+    """An open-list line with its registration as the site has it now -- the name, the
+    category, its laps, the payment --; the number, stage, delay and chips stay."""
+    mine, site = parse_competitor_line(line), parse_competitor_line(site_line)
+    numbered = mine["number"] not in ("", NOT_PAID)
+    return build_competitor_line(
+        number=mine["number"] if numbered else site["number"],
+        name=site["name"],
+        group_with_laps=site["group_and_laps"],
+        stage=mine["stage"],
+        year_of_birth=site["year_of_birth"],
+        team=site["team"],
+        city=site["city"],
+        comment=site["comment"],
+        time_shift=mine["time_shift"],
+        refs=mine["refs"],
+        chips=mine["chips"],
+    )
+
+
+def _rows_by_refs(lines: list[str]) -> dict[tuple[str, ...], list[int]]:
+    rows: dict[tuple[str, ...], list[int]] = {}
+    for i, line in enumerate(lines):
+        refs = split_refs(parse_competitor_line(line)["refs"])
+        rows.setdefault(tuple(refs), []).append(i)
+    return rows
+
+
 def merge_open_lines(
     existing: list[str], incoming: list[str]
 ) -> tuple[list[str], int, int]:
     """Merge the site's lines into the open list: (new list, added, ambiguous).
 
     A line with a reference matches only a line with the same reference -- two
-    registrations of one person (two distances) are two lines even with equal names.
+    registrations of one person (two distances) are two lines even with equal names --
+    and takes what the site says of it now (``refreshed_line``), in its place.
     The name/year key is a fallback for an old line that has no reference yet, and only
     when exactly one such line fits and exactly one site line has that key; that line
     then takes the reference. Anything less
     certain is added, and counted as ambiguous, never merged silently.
     """
     result = list(existing)
-    known_refs = {
-        r for line in result for r in split_refs(parse_competitor_line(line)["refs"])
-    }
+    rows_of = _rows_by_refs(result)
+    known_refs = {ref for refs in rows_of for ref in refs}
     # How many referenced site lines share each name/year key: an old line is linked
     # only when the match is one-to-one from both sides, whatever order the site sends.
     incoming_keys: dict[tuple[str, str, str], int] = {}
@@ -900,6 +929,8 @@ def merge_open_lines(
             continue
         refs = split_refs(parse_competitor_line(line)["refs"])
         if refs and set(refs) & known_refs:
+            for i in rows_of.get(tuple(refs), []):
+                result[i] = refreshed_line(result[i], line)
             continue
         key = participant_merge_key(line)
         same_key = [
@@ -918,7 +949,8 @@ def merge_open_lines(
             if not split_refs(parse_competitor_line(result[i])["refs"])
         ]
         if len(unlinked) == 1 and incoming_keys[key] == 1:
-            result[unlinked[0]] = set_refs(result[unlinked[0]], join_refs(refs))
+            linked = set_refs(result[unlinked[0]], join_refs(refs))
+            result[unlinked[0]] = refreshed_line(linked, line)
         else:
             result.append(line)
             added += 1
@@ -1030,6 +1062,25 @@ def categories_to_group_rows(
             seen.add(group)
             rows.append((group, category_number_range(cat, default_range)))
     return rows
+
+
+def other_laps(site_groups: list[str], protocol: list[str]) -> list[str]:
+    """The groups of the start protocol that the site gives another lap count: a race
+    shortened on its day left those registered before at the old one, unsaid."""
+    laps: dict[str, list[str]] = {}
+    for group in site_groups:
+        name, _, count = group.partition("#")
+        laps.setdefault(name, []).append(count)
+    riders: Counter[tuple[str, str]] = Counter()
+    for line in protocol:
+        group, count = get_field(line, 2), get_field(line, 3)
+        if count not in laps.get(group, [count]):
+            riders[group, count] += 1
+    return [
+        f"{group}: {n} rider(s) of the start protocol with {count or 'no'} lap(s), "
+        f"{' or '.join(c or 'no' for c in laps[group])} on the site"
+        for (group, count), n in riders.items()
+    ]
 
 
 def write_start_protocol(path: str, save_items: list[str]) -> None:
