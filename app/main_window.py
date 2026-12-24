@@ -1371,7 +1371,7 @@ class MainWindow(QMainWindow):
         self._update_open_scripts()
         self._save_all_data()
         note = (
-            f" {ambiguous} of them match more than one unlinked line by name;"
+            f" {ambiguous} of the new ones match more than one unlinked line by name;"
             " check them by hand."
             if ambiguous
             else ""
@@ -1380,7 +1380,8 @@ class MainWindow(QMainWindow):
             self,
             "Load from site",
             f"Added {added} new participant(s) and {added_groups} new group(s), "
-            f"updated {updated} participant(s).{note}{self._laps_note(data)}",
+            f"updated {updated} participant(s) of the open list."
+            f"{note}{self._laps_note(data)}",
         )
 
     def _laps_note(self, data: dict) -> str:

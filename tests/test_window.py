@@ -495,7 +495,8 @@ def test_a_load_says_what_it_changed_and_which_groups_race_other_laps(
     assert [line.split("#")[:4] for line in win._open_items()] == [
         ["", "New Name", "Elite", "5"]
     ]
-    assert ("updated 1 participant(s)" in messages[0]) == (load[4:9] == "merge")
+    updated = "updated 1 participant(s) of the open list." in messages[0]
+    assert updated == (load[4:9] == "merge")
     assert (
         "Elite: 1 rider(s) of the start protocol with 1 lap(s), 5 on the site"
         in messages[0]

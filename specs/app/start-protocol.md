@@ -57,8 +57,8 @@ later field stays in place. Readers that exist:
 - **AutoShift** sets the delay to `(number - first number) * delay per number`, never below zero:
   as a line is opened, by "Get number", as a number is typed and as another group is picked; a
   group that gives no delay leaves the line's own. A delay typed by hand, or set by "Current time"
-  or "Clear shift", stays until the line is added; then the field is empty for the next rider, with
-  AutoShift off too (the maintainer, 2026-12-24). A group range may carry its own
+  or "Clear shift", stays until the line is added; then the field is at zero for the next rider,
+  with AutoShift off too (the maintainer, 2026-12-24). A group range may carry its own
   `range#first#delay` override.
 - **Duplicates**: every save checks the protocol list for a repeated bib (field 0) and a repeated
   site registration (field 10); "Check names" and "Check mail" check fields 1 and 8 on demand. A
@@ -77,7 +77,7 @@ later field stays in place. Readers that exist:
   maintainer, 2026-12-24). The `(last name, first name, year)` key only links an old unreferenced line when it is
   the single match, otherwise the line is added and reported as ambiguous. A reference on two
   protocol lines lights the duplicate warning like a repeated bib. **Replace from site** clears the open list first. Both sync groups and their bib
-  ranges, keeping a local AutoShift override, and leave the protocol list as it is: riders in it with another lap
+  ranges, keeping a local AutoShift override (Merge also where the site changed the group's laps), and leave the protocol list as it is: riders in it with another lap
   count than their group has on the site now -- a race shortened on its day -- are named by group in the message.
 
 ## Files
