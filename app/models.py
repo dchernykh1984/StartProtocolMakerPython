@@ -928,13 +928,14 @@ def merge_open_lines(
 
 
 def duplicate_ref_row(items: list[str]) -> int:
-    """The first protocol line whose reference already appears above it, or -1."""
-    seen: set[str] = set()
+    """The protocol line whose reference a later one repeats, or -1: the line a rider
+    opened and saved anew was, as with a repeated bib."""
+    first: dict[str, int] = {}
     for row, line in enumerate(items):
         refs = split_refs(parse_competitor_line(line)["refs"])
-        if seen & set(refs):
-            return row
-        seen.update(refs)
+        if above := [first[ref] for ref in refs if ref in first]:
+            return min(above)
+        first.update(dict.fromkeys(refs, row))
     return -1
 
 
