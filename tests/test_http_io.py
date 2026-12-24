@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import http.client
+import http.server
 import io
 import json
 import tempfile
+import threading
 import urllib.error
 import urllib.request
 from email.message import Message
@@ -190,7 +192,7 @@ class TestUploadStartList:
 
     def test_http_error_raises_value_error(self) -> None:
         exc = urllib.error.HTTPError(
-            url="",
+            url="https://example.com/api/v1/start-list/",
             code=401,
             msg="Unauthorized",
             hdrs=None,  # type: ignore[arg-type]
@@ -292,10 +294,44 @@ class TestUploadStartList:
         assert str(refused.value) == f"HTTP 400: {detail}"
         assert not isinstance(refused.value, RevisionConflictError)
 
+    def test_a_list_lost_on_a_redirect_names_the_address_to_use(self) -> None:
+        with http.server.HTTPServer(("127.0.0.1", 0), _Moved) as server:
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            port = server.server_port
+            with pytest.raises(ValueError) as lost:
+                upload_start_list(f"http://127.0.0.1:{port}", "tok", "dev", ["a"], 12)
+            server.shutdown()
+        assert str(lost.value) == (
+            f"the Site URL redirects to http://localhost:{port}: put that there"
+        )
+
+
+class _Moved(http.server.BaseHTTPRequestHandler):
+    """A site at http://localhost that sends everybody there from http://127.0.0.1, as
+    one behind https does from http://."""
+
+    def do_POST(self) -> None:
+        # A body left unread resets the connection, and the answer may be lost with it.
+        self.rfile.read(int(self.headers["Content-Length"]))
+        port = self.headers["Host"].rpartition(":")[2]
+        self.send_response(301)
+        self.send_header("Location", f"http://localhost:{port}{self.path}")
+        self.end_headers()
+
+    def do_GET(self) -> None:
+        self.send_error(422)
+
+    def log_message(self, *_args) -> None:
+        pass
+
 
 def _refusal(code: int, reason: str, body: str) -> urllib.error.HTTPError:
     return urllib.error.HTTPError(
-        "https://example.com", code, reason, Message(), io.BytesIO(body.encode())
+        "https://example.com/api/v1/start-list/",
+        code,
+        reason,
+        Message(),
+        io.BytesIO(body.encode()),
     )
 
 
