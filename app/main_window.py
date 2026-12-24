@@ -579,7 +579,7 @@ class MainWindow(QMainWindow):
                 regexp_from=self._regexp_from,
                 regexp_to=self._regexp_to,
                 ftp_address=self._edit_ftp_address.text(),
-                start_protocol_file=portable_path(self._start_protocol_file),
+                start_protocol_file=self._start_protocol_file,
                 use_all_numbers=self._chk_use_all.isChecked(),
                 auto_shift=self._chk_auto_shift.isChecked(),
                 auto_send=self._chk_auto_send.isChecked(),
@@ -686,7 +686,7 @@ class MainWindow(QMainWindow):
         self._client_revision = data.get("client_revision", 0)
         self._taken_as = None  # a list just loaded may stand behind the site's
         self._unanswered = None  # nor is it the list tried last, whatever it holds
-        self._start_protocol_file = data["start_protocol_file"]
+        self._start_protocol_file = portable_path(data["start_protocol_file"])
         self._chk_use_all.setChecked(data["use_all_numbers"])
         self._chk_auto_shift.setChecked(data["auto_shift"])
         self._chk_auto_send.setChecked(data.get("auto_send", False))
