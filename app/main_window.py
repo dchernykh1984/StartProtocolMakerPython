@@ -1299,7 +1299,8 @@ class MainWindow(QMainWindow):
 
         A group already in the list keeps its place but takes the site's bib range,
         because the organizer may have moved or widened it since the last download;
-        its local AutoShift override survives (see ``merge_number_range``).
+        its local AutoShift override survives (see ``merge_number_range``), also where
+        the site gave the group other laps, which makes it another row.
         """
         rows = categories_to_group_rows(data.get("categories", []), default_range="")
         site_ranges = dict(rows)
@@ -1307,13 +1308,15 @@ class MainWindow(QMainWindow):
         # resolve it with findItems(...)[0], so refresh every matching row rather than
         # one of them -- otherwise the row actually used can keep the stale range.
         present = set()
+        kept: dict[str, str] = {}
         for i in range(self._list_groups.count()):
             item = self._list_groups.item(i)
+            local_range = item.data(Qt.ItemDataRole.UserRole) or ""
             present.add(item.text())
+            kept.setdefault(get_field(item.text(), 0), local_range)
             site_range = site_ranges.get(item.text())
             if site_range is None:
                 continue
-            local_range = item.data(Qt.ItemDataRole.UserRole) or ""
             item.setData(
                 Qt.ItemDataRole.UserRole,
                 merge_number_range(site_range, local_range) or DEFAULT_NUMBER_RANGE,
@@ -1322,7 +1325,9 @@ class MainWindow(QMainWindow):
         for group_text, site_range in rows:
             if group_text not in present:
                 present.add(group_text)
-                self._add_group_row(group_text, site_range or DEFAULT_NUMBER_RANGE)
+                local_range = kept.get(get_field(group_text, 0), "")
+                merged = merge_number_range(site_range, local_range)
+                self._add_group_row(group_text, merged or DEFAULT_NUMBER_RANGE)
                 added += 1
         return added
 
