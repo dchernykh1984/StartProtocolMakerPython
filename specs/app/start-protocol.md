@@ -54,8 +54,10 @@ later field stays in place. Readers that exist:
   "Use all numbers" is ticked. A line of N > 1 stages with a numeric bib takes `number` ..
   `number + N - 1` wherever its bib is taken; a stage field that is no count above 1 takes the
   bib alone.
-- **AutoShift** sets the delay to `(number - first number) * delay per number`, never below zero.
-  A group range may carry its own `range#first#delay` override.
+- **AutoShift** sets the delay to `(number - first number) * delay per number`, never below zero:
+  as a line is opened, by "Get number" and as a number is typed. A delay typed by hand, or set by
+  "Current time" or "Clear shift", stays until the line is added. A group range may carry its own
+  `range#first#delay` override.
 - **Duplicates**: every save checks the protocol list for a repeated bib (field 0) and a repeated
   site registration (field 10); "Check names" and "Check mail" check fields 1 and 8 on demand. A
   repeat is reported; the first repeat whose stage fields are equal is selected in the list. An
