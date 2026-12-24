@@ -315,7 +315,7 @@ class MainWindow(QMainWindow):
         centre.addWidget(self._btn_auto_shift)
 
         self._btn_clear_shift = QPushButton("Clear shift (0)")
-        self._btn_clear_shift.clicked.connect(lambda: self._set_own_shift(0))
+        self._btn_clear_shift.clicked.connect(lambda: self._set_own_shift(_NO_SHIFT))
         centre.addWidget(self._btn_clear_shift)
 
         self._btn_current_time = QPushButton("Current time")
@@ -1007,10 +1007,10 @@ class MainWindow(QMainWindow):
         self._typed_delay = self._edit_delay.text()
 
     def _on_current_time(self) -> None:
-        self._set_own_shift(current_local_seconds())
+        self._set_own_shift(get_time_from_seconds(current_local_seconds()))
 
-    def _set_own_shift(self, seconds: float) -> None:
-        self._edit_time_shift.setText(get_time_from_seconds(seconds))
+    def _set_own_shift(self, shift: str) -> None:
+        self._edit_time_shift.setText(shift)
         self._edit_time_shift.setModified(True)  # as typed by hand
 
     def _text_area_dialog(self, title: str, initial_text: str = "") -> tuple[bool, str]:
@@ -1175,6 +1175,14 @@ class MainWindow(QMainWindow):
         # Saved settings may be the site credentials an earlier edit was waiting for.
         self._schedule_auto_send()
 
+    def _fill_member(self, line: str, team_number: str) -> None:
+        """Fill the form from a team's next member: the team's bib stays, and its delay
+        when typed by hand."""
+        shift, typed = self._edit_time_shift.text(), self._edit_time_shift.isModified()
+        self._parse_and_fill_form(line, team_number or None)
+        if typed:
+            self._set_own_shift(shift)
+
     def _on_add_into_team(self) -> None:
         if not self._list_open.currentItem():
             return
@@ -1211,7 +1219,7 @@ class MainWindow(QMainWindow):
                 not self._filled_by_add and team_size >= 2
             )
         # Adding a member must not issue a different bib to a team already numbered.
-        self._parse_and_fill_form(member_line, self._edit_number.text().strip() or None)
+        self._fill_member(member_line, self._edit_number.text().strip())
         self._edit_refs.setText(
             join_refs(
                 list(dict.fromkeys(saved_refs + split_refs(self._edit_refs.text())))
