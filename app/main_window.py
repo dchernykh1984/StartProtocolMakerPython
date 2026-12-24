@@ -1086,7 +1086,9 @@ class MainWindow(QMainWindow):
             parsed = urlparse(ftp_url)
             host = parsed.hostname or ftp_url
             remote_dir = parsed.path or "/"
-            with ftplib.FTP(host, login, password) as ftp:  # noqa: S321
+            with ftplib.FTP() as ftp:  # noqa: S321
+                ftp.connect(host, parsed.port or ftplib.FTP_PORT, timeout=10)
+                ftp.login(login, password)
                 ftp.cwd(remote_dir)
                 with app_path(self._start_protocol_file).open("rb") as f:
                     ftp.storbinary(f"STOR {filename}", f)
