@@ -11,6 +11,8 @@ from __future__ import annotations
 import io
 import json
 import os
+import threading
+import time
 import urllib.error
 import urllib.request
 from email.message import Message
@@ -36,6 +38,7 @@ _app = QApplication.instance() or QApplication([])
 
 # Captured before the fixture stubs it out, for the tests that check what is saved.
 _REAL_WRITE_BACKUP = mw.MainWindow._write_backup
+_REAL_START = mw._Worker.start
 
 
 def _empty_backup() -> dict:
@@ -67,6 +70,8 @@ def win(monkeypatch):
         mw.MainWindow, "_write_backup", lambda self, folder, filename: None
     )
     monkeypatch.setattr(mw, "write_start_protocol", lambda *a, **k: None)
+    # A send has its answer when it returns; the tests of the thread put it back.
+    monkeypatch.setattr(mw._Worker, "start", mw._Worker.run)
     w = mw.MainWindow()
     monkeypatch.setattr(mw.QMessageBox, "information", lambda *a, **k: None)
     monkeypatch.setattr(mw.QMessageBox, "warning", lambda *a, **k: None)
@@ -771,6 +776,99 @@ def test_auto_send_reports_failures_without_a_dialog(win, uploads, monkeypatch):
     win._save_all_data()
     win._on_auto_send_timeout()
     assert "HTTP 409: Conflict" in win._lbl_auto_send_status.text()
+
+
+@pytest.fixture
+def slow_site(uploads, monkeypatch):
+    """The site takes a request and answers once told to; the sends in their thread."""
+    answer = threading.Event()
+
+    def slow(*args):
+        answer.wait(5)
+        return uploads(*args)
+
+    monkeypatch.setattr(mw, "upload_start_list", slow)
+    monkeypatch.setattr(mw._Worker, "start", _REAL_START)
+    yield answer
+    answer.set()
+
+
+def _until(done) -> None:
+    deadline = time.monotonic() + 5
+    while not done() and time.monotonic() < deadline:
+        _app.processEvents()
+        time.sleep(0.01)
+    assert done()
+
+
+def test_auto_send_leaves_the_window_to_the_desk(win, uploads, slow_site):
+    # A link that takes the request and carries nothing stood the window still for ten
+    # seconds of every 25. An edit made while a send is under way goes after it.
+    _arm_auto_send(win)
+    win._save_all_data()
+    asked = time.monotonic()
+    win._on_auto_send_timeout()
+    assert time.monotonic() - asked < 1
+    win._list_save_as.addItem("2#Runner Two#Elite#5#1#1991#T#C##0 00:00:00.000#")
+    win._save_all_data()
+    win._on_auto_send_timeout()  # one is under way: this one waits for it
+    assert win._auto_send_timer.isActive() is True
+    slow_site.set()
+    _until(lambda: win._sending is None)
+    assert [call[4] for call in uploads.calls] == [1]
+    assert win._auto_send_pending is True
+    win._on_auto_send_timeout()
+    _until(lambda: win._sending is None)
+    assert [(len(call[3]), call[4]) for call in uploads.calls] == [(1, 1), (2, 2)]
+    assert win._auto_send_pending is False
+    assert win._auto_send_timer.isActive() is False
+
+
+def _under_way(win, answer) -> None:
+    """An automatic send started, answered in a moment, while something else waits."""
+    _arm_auto_send(win)
+    win._save_all_data()
+    win._on_auto_send_timeout()
+    assert win._sending is not None
+    threading.Timer(0.2, answer.set).start()
+
+
+def test_the_button_waits_for_the_automatic_send_under_way(win, uploads, slow_site):
+    # Two at once could reach the site in the wrong order and be refused.
+    _under_way(win, slow_site)
+    win._on_send_to_site()
+    _app.processEvents()  # the first one's answer, taken already, is not taken again
+    assert [call[4] for call in uploads.calls] == [1, 2]
+    assert win._sending is None
+    assert win._auto_send_pending is False
+    assert win._auto_send_timer.isActive() is False
+
+
+def test_closing_waits_for_the_automatic_send_under_way(
+    win, uploads, slow_site, monkeypatch
+):
+    # A thread destroyed while it runs aborts the program; what it carried has arrived.
+    monkeypatch.setattr(
+        mw.QMessageBox, "question", lambda *a: mw.QMessageBox.StandardButton.Yes
+    )
+    _under_way(win, slow_site)
+    win.close()
+    assert win._sending is None
+    assert len(uploads.calls) == 1
+
+
+def test_loading_a_backup_waits_for_the_automatic_send_under_way(
+    win, uploads, slow_site
+):
+    # Its failure is the replaced list's: nothing is owed for the loaded one.
+    uploads.error = "Connection error: timed out"
+    _under_way(win, slow_site)
+    win._load_backup("/other-backup.txt")
+    _app.processEvents()
+    assert win._sending is None
+    assert win._auto_send_pending is False
+    assert win._auto_send_timer.isActive() is False
+    assert win._lbl_auto_send_status.text() == ""
 
 
 def test_auto_send_needs_url_and_token(win, uploads):
