@@ -62,6 +62,9 @@ later field stays in place. Readers that exist:
   empty field is no repeat; "Check mail" compares the comment's first word, after any leading spaces
   or tabs. Chip problems, a chip bound to two different bibs among them, are named in a second
   indicator without moving the selection (see Timing chips).
+- **Unpaid** (the maintainer's design): a rider who has not paid is saved and copied into the protocol list
+  with `NOT_PAID` for a bib and all his data, so at the desk only the money is left to take and a number to
+  give. Two lines with it repeat no bib.
 - **Merge from site** matches a line by its site reference; two registrations of one person stay
   two lines. The `(last name, first name, year)` key only links an old unreferenced line when it is
   the single match, otherwise the line is added and reported as ambiguous. A reference on two

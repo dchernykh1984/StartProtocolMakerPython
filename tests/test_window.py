@@ -1506,6 +1506,28 @@ def test_selecting_an_unpaid_rider_keeps_the_marking(win):
     assert win._edit_time_shift.text() == "0 00:00:00.000"
 
 
+def test_an_unpaid_rider_goes_into_the_protocol_with_all_his_data(win):
+    # By design: at the desk only the money is left to take and a number to give.
+    win._add_group_row("Elite#5", "11-50")
+    win._parse_and_fill_form("NOT_PAID#Owes Money#Elite#5#1#1991####0 00:00:00.000#")
+    win._on_save_to_file()
+    assert [line.split("#")[:2] for line in win._save_as_items()] == [
+        ["NOT_PAID", "Owes Money"]
+    ]
+
+
+def test_two_unpaid_riders_in_the_protocol_share_no_bib(win, monkeypatch):
+    # They were told as a duplicate id, and the selection went to one of them.
+    for name in ("Owes Money", "Owes Too"):
+        win._list_open.addItem(f"NOT_PAID#{name}#Elite#5#1#1991####0 00:00:00.000#")
+    monkeypatch.setattr(
+        mw.QMessageBox, "question", lambda *a: mw.QMessageBox.StandardButton.Yes
+    )
+    win._on_all_to_protocol()
+    assert len(win._save_as_items()) == 2
+    assert win._lbl_error.isHidden()
+
+
 def test_upload_reads_relative_protocol_from_app_folder(win, monkeypatch, tmp_path):
     from unittest.mock import MagicMock
 

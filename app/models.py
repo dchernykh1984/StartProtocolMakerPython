@@ -525,7 +525,8 @@ def check_duplicate_fields(
             if split_by_space:
                 # A site comment that began with a line break starts with a space.
                 val = (val.split() or [""])[0]
-            values.append(val)
+            # NOT_PAID is no bib yet: two riders who carry it share none.
+            values.append("" if val == NOT_PAID.lower() else val)
         else:
             values.append("")
 
