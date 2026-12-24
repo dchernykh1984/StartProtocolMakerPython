@@ -1596,6 +1596,36 @@ def test_a_number_brings_its_start_delay_while_autoshift_is_on(win):
     assert win._edit_time_shift.text() == "0 00:01:00.000"
 
 
+def test_a_number_typed_brings_its_delay_and_a_delay_typed_stays(win):
+    _prepare_auto_shift(win, "1-50", first="1", delay="30")
+    win._parse_and_fill_form("5#Runner#Elite#5#1#1991####0 00:02:00.000#")
+    _type(win._edit_number, "9")
+    assert win._edit_time_shift.text() == "0 00:04:00.000"
+    # A late rider's own delay: neither the number typed nor Get number takes it away.
+    _type(win._edit_time_shift, "0 00:25:00.000")
+    _type(win._edit_number, "7")
+    win._on_get_number()
+    win._on_save_to_file()
+    assert parse_competitor_line(win._save_as_items()[-1])["time_shift"] == (
+        "0 00:25:00.000"
+    )
+    # It was that rider's: the next one's goes by the number again.
+    win._edit_name.setText("Runner Two")
+    _type(win._edit_number, "3")
+    assert win._edit_time_shift.text() == "0 00:01:00.000"
+    win._btn_clear_shift.click()
+    win._on_get_number()
+    assert win._edit_time_shift.text() == "0 00:00:00.000"
+
+
+def test_get_number_leaves_the_delay_alone_while_autoshift_is_off(win):
+    _prepare_auto_shift(win, "1-50", first="1", delay="30")
+    win._chk_auto_shift.setChecked(False)
+    win._parse_and_fill_form("#Runner#Elite#5#1#1991####0 00:07:00.000#")
+    win._on_get_number()
+    assert win._edit_time_shift.text() == "0 00:07:00.000"
+
+
 def test_a_line_saved_anew_leaves_the_old_one_selected_for_delete(win, monkeypatch):
     # The numbered line was selected: Delete took the rider out and left NOT_PAID.
     monkeypatch.setattr(

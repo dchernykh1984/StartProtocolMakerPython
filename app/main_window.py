@@ -214,6 +214,7 @@ class MainWindow(QMainWindow):
             return lbl, edit
 
         lbl, self._edit_number = _lbl_edit("Number:")
+        self._edit_number.textEdited.connect(self._shift_by_number)
         centre.addWidget(lbl)
         centre.addWidget(self._edit_number)
 
@@ -309,9 +310,7 @@ class MainWindow(QMainWindow):
         centre.addWidget(self._btn_auto_shift)
 
         self._btn_clear_shift = QPushButton("Clear shift (0)")
-        self._btn_clear_shift.clicked.connect(
-            lambda: self._edit_time_shift.setText(get_time_from_seconds(0))
-        )
+        self._btn_clear_shift.clicked.connect(lambda: self._set_own_shift(0))
         centre.addWidget(self._btn_clear_shift)
 
         self._btn_current_time = QPushButton("Current time")
@@ -926,6 +925,7 @@ class MainWindow(QMainWindow):
         self._list_save_as.addItem(line)
         self._edit_name.clear()
         self._edit_number.clear()
+        self._edit_time_shift.setModified(False)  # the line's, not the next one's
         self._edit_refs.clear()
         self._set_chips("")
         self._save_all_data()
@@ -953,8 +953,17 @@ class MainWindow(QMainWindow):
             QMessageBox.information(self, "Get number", "No free numbers.")
         else:
             self._edit_number.setText(result)
-            if self._chk_auto_shift.isChecked():
-                self._on_auto_shift()  # the delay goes by the number
+            self._shift_by_number()
+
+    def _shift_by_number(self) -> None:
+        """With AutoShift on the delay goes by the number, but for one typed by hand: a
+        late rider's own."""
+        if (
+            self._chk_auto_shift.isChecked()
+            and self._combo_group.currentText()
+            and not self._edit_time_shift.isModified()
+        ):
+            self._on_auto_shift()
 
     def _on_auto_shift(self) -> None:
         if self._chk_auto_shift.isChecked():
@@ -989,7 +998,11 @@ class MainWindow(QMainWindow):
         self._typed_delay = self._edit_delay.text()
 
     def _on_current_time(self) -> None:
-        self._edit_time_shift.setText(get_time_from_seconds(current_local_seconds()))
+        self._set_own_shift(current_local_seconds())
+
+    def _set_own_shift(self, seconds: float) -> None:
+        self._edit_time_shift.setText(get_time_from_seconds(seconds))
+        self._edit_time_shift.setModified(True)  # as typed by hand
 
     def _text_area_dialog(self, title: str, initial_text: str = "") -> tuple[bool, str]:
         """Modal dialog with a multi-line text area. Returns (accepted, text)."""
