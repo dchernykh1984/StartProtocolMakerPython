@@ -684,6 +684,7 @@ class MainWindow(QMainWindow):
         self._edit_device_id.setText(data.get("device_id") or uuid.uuid4().hex)
         self._client_revision = data.get("client_revision", 0)
         self._taken_as = None  # a list just loaded may stand behind the site's
+        self._unanswered = None  # nor is it the list tried last, whatever it holds
         self._start_protocol_file = data["start_protocol_file"]
         self._chk_use_all.setChecked(data["use_all_numbers"])
         self._chk_auto_shift.setChecked(data["auto_shift"])
