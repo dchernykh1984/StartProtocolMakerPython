@@ -1532,6 +1532,26 @@ def test_a_number_brings_its_start_delay_while_autoshift_is_on(win):
     assert win._edit_time_shift.text() == "0 00:01:00.000"
 
 
+def test_a_line_saved_anew_leaves_the_old_one_selected_for_delete(win, monkeypatch):
+    # The numbered line was selected: Delete took the rider out and left NOT_PAID.
+    monkeypatch.setattr(
+        mw.QMessageBox, "question", lambda *a: mw.QMessageBox.StandardButton.Yes
+    )
+    win._add_group_row("Elite#5", "1-50")
+    for start, ref in (("1#Paid One", "r1"), ("NOT_PAID#Owes Money", "r2")):
+        line = f"{start}#Elite#5#1#1991####0 00:00:00.000#{ref}#"
+        win._list_save_as.addItem(line)
+    win._list_save_as.setCurrentRow(1)
+    win._btn_edit_save_as.click()
+    win._on_get_number()
+    win._on_save_to_file()
+    win._on_delete()
+    assert [line.split("#")[:2] for line in win._save_as_items()] == [
+        ["1", "Paid One"],
+        ["2", "Owes Money"],
+    ]
+
+
 def test_two_unpaid_riders_in_the_protocol_share_no_bib(win, monkeypatch):
     # They were told as a duplicate id, and the selection went to one of them.
     for name in ("Owes Money", "Owes Too"):

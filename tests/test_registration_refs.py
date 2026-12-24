@@ -106,7 +106,8 @@ def test_lines_without_references_merge_by_name_as_before():
 def test_one_reference_on_two_protocol_lines_is_reported():
     lines = [_line("A", refs="r1", number="1"), _line("B", refs="r2", number="2")]
     assert duplicate_ref_row(lines) == -1
-    assert duplicate_ref_row([*lines, _line("C", refs="r2,r3", number="3")]) == 2
+    # The line above, as for a repeated bib: the one that a line saved anew replaces.
+    assert duplicate_ref_row([*lines, _line("C", refs="r2,r3", number="3")]) == 1
 
 
 # -- the window -----------------------------------------------------------------------
