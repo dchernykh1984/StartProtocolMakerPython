@@ -215,6 +215,15 @@ def test_joining_a_team_keeps_its_delay_typed_by_hand(win, auto_shift):
         assert win._edit_time_shift.text() == "0 00:25:00.000"
 
 
+def test_joining_a_team_keeps_its_saved_delay_while_autoshift_is_off(win):
+    # Opened with Edit to add a member, a team went back to a start without a delay.
+    win._parse_and_fill_form("120#First Rider#Elite#5#1#1990####0 00:05:00.000#r1")
+    win._list_open.addItem(_line("Second Rider", refs="r2"))
+    win._list_open.setCurrentRow(0)
+    win._on_add_into_team()
+    assert win._edit_time_shift.text() == "0 00:05:00.000"
+
+
 @pytest.mark.parametrize(
     "field",
     [

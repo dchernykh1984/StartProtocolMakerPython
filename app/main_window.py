@@ -1178,10 +1178,10 @@ class MainWindow(QMainWindow):
 
     def _fill_member(self, line: str, team_number: str) -> None:
         """Fill the form from a team's next member: the team's bib stays, and its delay
-        when typed by hand."""
+        unless AutoShift gives it by the bib."""
         shift, typed = self._edit_time_shift.text(), self._edit_time_shift.isModified()
         self._parse_and_fill_form(line, team_number or None)
-        if typed:
+        if typed or not self._chk_auto_shift.isChecked():
             self._set_own_shift(shift)
 
     def _on_add_into_team(self) -> None:

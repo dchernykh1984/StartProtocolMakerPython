@@ -97,7 +97,7 @@ later field stays in place. Readers that exist:
   categories; `participant_to_open_line()` keeps each registration's `id` as `r<id>` in field 10.
 - The form's "Site entry" field shows and edits it; saving a rider clears it for the next one, and
   "Join Team" adds the joined rider's reference and keeps the team's already issued bib,
-  including with AutoShift enabled.
+  including with AutoShift enabled, and its start delay unless AutoShift gives one by the bib.
   Text field separators (`#` and line breaks) become spaces before serialization,
   including category names, so supplied text cannot shift the registration reference.
 - `POST /api/v1/start-list/` sends the protocol list as `items` with `device_id` and an increasing
