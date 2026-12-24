@@ -1038,6 +1038,10 @@ def _answer(data: dict) -> io.BytesIO:
     return io.BytesIO(json.dumps(data).encode("utf-8"))
 
 
+def _no_answer(request, timeout):
+    raise TimeoutError("timed out")
+
+
 class _Site:
     """The site's start lists in memory, with its compare-and-set on the revision
     (cycling-site api/endpoints/start_list.py): a newer revision replaces the device's
@@ -1225,8 +1229,35 @@ def test_a_list_whose_answer_is_lost_goes_again_at_the_same_revision(win, monkey
     monkeypatch.setattr(urllib.request, "urlopen", site)
     win._on_auto_send_timeout()
     assert site.lists["dev"] == (2, win._save_as_items())
-    win._on_send_to_site()  # answered: the next send is a new one again
+    # Answered: the list tried in vain, come back to by an undo, is a new one again.
+    win._list_save_as.takeItem(1)
+    win._on_send_to_site()
     assert site.lists["dev"] == (3, win._save_as_items())
+
+
+def test_a_list_tried_in_vain_still_passes_the_sites_older_one(win, monkeypatch):
+    # The first try's answer is lost; the site holds this desk's former list further on.
+    _arm_auto_send(win)
+    monkeypatch.setattr(urllib.request, "urlopen", _no_answer)
+    win._on_send_to_site()
+    site = _Site(stored=5)
+    monkeypatch.setattr(urllib.request, "urlopen", site)
+    win._on_send_to_site()
+    assert site.lists["dev"] == (6, win._save_as_items())
+
+
+def test_a_backup_of_the_list_tried_last_is_sent(win, monkeypatch):
+    # Saved before its first send it holds no revision, and the site takes none below 1.
+    _arm_auto_send(win)
+    monkeypatch.setattr(urllib.request, "urlopen", _no_answer)
+    win._on_send_to_site()
+    backup = _empty_backup() | {"save_items": win._save_as_items()}
+    monkeypatch.setattr(mw, "load_backup", lambda path: backup)
+    win._load_backup("/prepared-at-home.txt")
+    site = _Site(stored=0)
+    monkeypatch.setattr(urllib.request, "urlopen", site)
+    win._on_send_to_site()
+    assert site.log == [("posted", 1)]
 
 
 def test_a_device_id_typed_in_takes_that_desks_place(win, monkeypatch):
