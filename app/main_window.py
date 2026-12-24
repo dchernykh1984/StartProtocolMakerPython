@@ -66,7 +66,7 @@ from app.models import (
     split_refs,
     write_start_protocol,
 )
-from app.paths import app_path
+from app.paths import app_path, portable_path
 from app.search import SearchIndex, chip_query, search_forms
 
 _BACKUP_FOLDER = "data"
@@ -1074,7 +1074,7 @@ class MainWindow(QMainWindow):
     def _on_save_as_start(self) -> None:
         path, _ = QFileDialog.getSaveFileName(self, "Save start protocol")
         if path:
-            self._start_protocol_file = path
+            self._start_protocol_file = portable_path(path)
             self._on_save_start()
 
     def _on_backup(self) -> None:
