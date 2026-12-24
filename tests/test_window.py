@@ -456,14 +456,38 @@ def test_merge_keeps_the_local_range_when_the_site_has_none(win, monkeypatch):
     assert _group_rows(win) == [("Elite#5", "7-7")]
 
 
-def test_a_group_given_other_laps_keeps_its_own_start_delays(win, monkeypatch):
-    # Its riders move to the row of the new laps with a merge, and a row without the
+WOMEN = ("Women#5", "51-99#51#60")
+
+
+@pytest.mark.parametrize(
+    ("rows", "merged"),
+    [
+        ([("Elite#3", "1-50#1#30"), WOMEN], "1-60#1#30"),  # other laps
+        ([("Elite#1", "1-50"), ("Elite#3", "1-50#1#30")], "1-60#1#30"),  # and again
+        ([("Masters#5", "1-60#1#30"), WOMEN], "1-60#1#30"),  # another name
+        ([("Masters#5", "1-50#1#30"), WOMEN], "1-60"),  # another group
+    ],
+)
+def test_a_group_the_site_changed_keeps_its_own_start_delays(
+    win, monkeypatch, rows, merged
+):
+    # Its riders move to the site's new row with a merge, and a row without the
     # group's first number and delay started them all at zero.
-    win._add_group_row("Elite#3", "1-50#1#30")
-    win._add_group_row("Women#5", "51-99#51#60")
+    for row in rows:
+        win._add_group_row(*row)
     monkeypatch.setattr(win, "_fetch_site_payload", lambda: _elite_payload(1, 60))
     win._on_merge_from_site()
-    assert ("Elite#5", "1-60#1#30") in _group_rows(win)
+    assert _group_rows(win) == [*rows, ("Elite#5", merged)]
+
+
+def test_a_second_group_of_a_name_starts_by_no_other_groups_delays(win, monkeypatch):
+    win._add_group_row("Elite#5", "1-50#1#30")
+    payload = _elite_payload(1, 50)
+    second = {"id": 2, "name": "Elite", "laps": 3, "bib_from": 51, "bib_to": 99}
+    payload["categories"].append(second)
+    monkeypatch.setattr(win, "_fetch_site_payload", lambda: payload)
+    win._on_merge_from_site()
+    assert _group_rows(win) == [("Elite#5", "1-50#1#30"), ("Elite#3", "51-99")]
 
 
 def test_merge_counts_only_groups_it_added(win, monkeypatch):
@@ -502,6 +526,27 @@ def test_a_load_says_what_it_changed_and_which_groups_race_other_laps(
         in messages[0]
     )
     assert win._save_as_items()[0].startswith("7#Runner One#Elite#1#")
+
+
+def test_merge_counts_what_it_changed_and_what_to_check_by_hand(win, monkeypatch):
+    same = "#Runner Two#Elite#5#1#1990####0 00:00:00.000#r8##"
+    unlinked = "#Runner One#Elite#5#1#1990####0 00:00:00.000###"
+    for line in (same.replace("Two", "Old").replace("r8", "r7"), same, *[unlinked] * 2):
+        win._list_open.addItem(line)
+    messages: list[str] = []
+    monkeypatch.setattr(
+        mw.QMessageBox, "information", lambda *a, **k: messages.append(a[2])
+    )
+    names = {7: "Three", 8: "Two", 9: "One"}
+    rider = {"last_name": "Runner", "birth_year": 1990, "category_id": 1}
+    riders = [{**rider, "id": i, "first_name": name} for i, name in names.items()]
+    payload = {**_elite_payload(), "participants": riders}
+    monkeypatch.setattr(win, "_fetch_site_payload", lambda: payload)
+    win._on_merge_from_site()
+    assert messages[0].startswith(
+        "Added 1 new participant(s) and 1 new group(s), updated 1 participant(s) of "
+        "the open list. 1 of the new ones match more than one unlinked line by name;"
+    )
 
 
 def test_merge_refreshes_every_row_of_a_duplicated_group(win, monkeypatch):
