@@ -1557,6 +1557,24 @@ def test_upload_reads_relative_protocol_from_app_folder(win, monkeypatch, tmp_pa
     assert win._start_protocol_file == "start.txt"
 
 
+@pytest.mark.parametrize(("address", "port"), [("host:2121", 2121), ("host", 21)])
+def test_upload_goes_to_the_port_of_the_address_and_waits_ten_seconds(
+    win, monkeypatch, address, port
+):
+    # As FinishProtocolGenerator reads the same address: the port was dropped here, and
+    # a server that never answers held the window for as long as the system waits.
+    from unittest.mock import MagicMock
+
+    ftp = MagicMock()
+    ftp.__enter__.return_value = ftp
+    monkeypatch.setattr(mw.ftplib, "FTP", lambda *args: ftp)
+    win._start_protocol_file = "start.txt"
+    win._edit_ftp_address.setText(f"ftp://{address}/race/#judge#secret")
+    win._on_upload()
+    ftp.connect.assert_called_once_with("host", port, timeout=10)
+    ftp.login.assert_called_once_with("judge", "secret")
+
+
 # -- timing chips (field 11), ChronometerPython issue #49 -----------------------------
 
 
