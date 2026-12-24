@@ -456,6 +456,16 @@ def test_merge_keeps_the_local_range_when_the_site_has_none(win, monkeypatch):
     assert _group_rows(win) == [("Elite#5", "7-7")]
 
 
+def test_a_group_given_other_laps_keeps_its_own_start_delays(win, monkeypatch):
+    # Its riders move to the row of the new laps with a merge, and a row without the
+    # group's first number and delay started them all at zero.
+    win._add_group_row("Elite#3", "1-50#1#30")
+    win._add_group_row("Women#5", "51-99#51#60")
+    monkeypatch.setattr(win, "_fetch_site_payload", lambda: _elite_payload(1, 60))
+    win._on_merge_from_site()
+    assert ("Elite#5", "1-60#1#30") in _group_rows(win)
+
+
 def test_merge_counts_only_groups_it_added(win, monkeypatch):
     # Refreshing a range is not adding a group; the message must not claim it is.
     win._add_group_row("Elite#5", "1-50")
