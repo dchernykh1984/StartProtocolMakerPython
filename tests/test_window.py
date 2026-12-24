@@ -1863,3 +1863,17 @@ def test_ids_placed_by_hand_after_a_semicolon_are_left_alone(win, monkeypatch):
     win._on_add_into_team()
     assert win._edit_chips.text() == "A1; B1; T1, "
     assert shown == []
+
+
+def test_save_as_inside_the_folder_goes_along_with_its_copy(win, tmp_path, monkeypatch):
+    """The dialog answers with a whole path: kept so, the copy of the folder made for
+    the next event would write this event's file."""
+    monkeypatch.chdir(tmp_path)
+    kept = []
+    for path in (tmp_path / "data/start.txt", tmp_path.parent / "start.txt"):
+        monkeypatch.setattr(
+            mw.QFileDialog, "getSaveFileName", lambda *a, p=path: (str(p), "")
+        )
+        win._on_save_as_start()
+        kept.append(win._start_protocol_file)
+    assert kept == ["data/start.txt", str(tmp_path.parent / "start.txt")]
