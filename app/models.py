@@ -928,13 +928,15 @@ def merge_open_lines(
 
 
 def duplicate_ref_row(items: list[str]) -> int:
-    """The protocol line whose reference a later one repeats, or -1: the line a rider
-    opened and saved anew was, as with a repeated bib."""
+    """Of two protocol lines with one registration, the one to delete, or -1: the one
+    still without a bib -- a copy taken from the open list once more --, else the older,
+    the line a rider opened and saved anew was, as with a repeated bib."""
     first: dict[str, int] = {}
     for row, line in enumerate(items):
         refs = split_refs(parse_competitor_line(line)["refs"])
         if above := [first[ref] for ref in refs if ref in first]:
-            return min(above)
+            pair = (min(above), row)
+            return min(pair, key=lambda r: get_field(items[r], 0) not in ("", NOT_PAID))
         first.update(dict.fromkeys(refs, row))
     return -1
 
