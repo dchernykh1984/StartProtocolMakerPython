@@ -1171,6 +1171,57 @@ def test_two_desks_under_one_device_id_do_not_replace_each_others_list(
     assert site.lists[own_id][1] == win._save_as_items()
 
 
+def test_a_desk_without_a_network_does_not_climb_past_the_other_desks_list(
+    win, monkeypatch
+):
+    # Raised by every try that never left, the counter passed the other desk's: back on
+    # the network this list replaced theirs, and neither window said a word.
+    site = _Site(stored=0)
+    monkeypatch.setattr(urllib.request, "urlopen", site)
+    _arm_auto_send(win)
+    win._on_send_to_site()
+
+    def no_network(*_args, **_kwargs):
+        raise urllib.error.URLError("Network is unreachable")
+
+    monkeypatch.setattr(urllib.request, "urlopen", no_network)
+    for number in range(2, 12):
+        win._list_save_as.addItem(f"{number}#Runner#Elite#5#1#1990#T#C##")
+        win._auto_send_pending = True
+        win._on_auto_send_timeout()
+        win._on_auto_send_timeout()
+    assert win._client_revision == 1
+    theirs = (3, ["11#The Other Desk#Elite#5#1#1990#T#C##"])
+    site.lists["dev"] = theirs
+    monkeypatch.setattr(urllib.request, "urlopen", site)
+    win._on_auto_send_timeout()
+    assert site.lists["dev"] == theirs
+    assert "Another computer" in win._lbl_auto_send_status.text()
+
+
+def test_a_list_whose_answer_is_lost_goes_again_at_the_same_revision(win, monkeypatch):
+    # The site may have it: raised by every try, the counter would pass another desk's
+    # list; an edit made meanwhile is a newer list, and says so.
+    site = _Site(stored=0)
+
+    def answer_lost(request, timeout):
+        site(request, timeout)
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr(urllib.request, "urlopen", answer_lost)
+    _arm_auto_send(win)
+    win._auto_send_pending = True
+    for _ in range(5):
+        win._on_auto_send_timeout()
+    assert site.log == [("posted", 1)] * 5
+    win._list_save_as.addItem("2#Runner Two#Elite#5#1#1990#T#C##")
+    monkeypatch.setattr(urllib.request, "urlopen", site)
+    win._on_auto_send_timeout()
+    assert site.lists["dev"] == (2, win._save_as_items())
+    win._on_send_to_site()  # answered: the next send is a new one again
+    assert site.lists["dev"] == (3, win._save_as_items())
+
+
 def test_a_device_id_typed_in_takes_that_desks_place(win, monkeypatch):
     # The other laptop is dead: its id typed here, this list replaces its last one.
     site = _Site(stored=0)
