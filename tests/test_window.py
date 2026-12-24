@@ -503,6 +503,13 @@ def _type(edit, text: str) -> None:
     QTest.keyClicks(edit, text)
 
 
+def _pick_group(win, text: str) -> None:
+    """Pick a group the way the referee does, so `activated` fires."""
+    index = win._combo_group.findText(text)
+    win._combo_group.setCurrentIndex(index)
+    win._combo_group.activated.emit(index)
+
+
 def _prepare_auto_shift(win, numbers_range: str, first: str = "", delay: str = ""):
     """Arm the window with one group and AutoShift on, as a referee would."""
     win._add_group_row("Elite#5", numbers_range)
@@ -1615,6 +1622,36 @@ def test_a_number_typed_brings_its_delay_and_a_delay_typed_stays(win):
     assert win._edit_time_shift.text() == "0 00:01:00.000"
     win._btn_clear_shift.click()
     win._on_get_number()
+    assert win._edit_time_shift.text() == "0 00:00:00.000"
+
+
+def test_another_group_picked_brings_its_own_delay(win):
+    # The form's order: the number, the name, then the group. The delay of the group
+    # shown while the number was typed was saved as the rider's.
+    _prepare_auto_shift(win, "1-50#1#30")
+    win._add_group_row("Women#3", "101-150#101#60")
+    win._add_group_row("Mass start#5", "201-250")
+    _type(win._edit_number, "103")
+    assert win._edit_time_shift.text() == "0 00:51:00.000"
+    _pick_group(win, "Women#3")
+    assert win._edit_time_shift.text() == "0 00:02:00.000"
+    _pick_group(win, "Mass start#5")  # it gives no delay
+    assert win._edit_time_shift.text() == "0 00:00:00.000"
+    _type(win._edit_time_shift, "0 00:25:00.000")
+    _pick_group(win, "Women#3")
+    assert win._edit_time_shift.text() == "0 00:25:00.000"
+
+
+def test_a_line_moved_to_a_group_without_a_delay_gets_its_own_back(win):
+    _prepare_auto_shift(win, "1-50#1#30")
+    win._add_group_row("Mass start#5", "201-250")
+    win._parse_and_fill_form("11#Runner#Elite#5#1#1991####0 00:07:00.000#")
+    assert win._edit_time_shift.text() == "0 00:05:00.000"
+    _pick_group(win, "Mass start#5")
+    assert win._edit_time_shift.text() == "0 00:07:00.000"
+    # Saved, the line's delay is not the next one's either.
+    win._on_save_to_file()
+    _type(win._edit_number, "205")
     assert win._edit_time_shift.text() == "0 00:00:00.000"
 
 

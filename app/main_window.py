@@ -70,6 +70,7 @@ from app.models import (
 from app.paths import app_path, portable_path
 from app.search import SearchIndex, chip_query, search_forms
 
+_NO_SHIFT = "0 00:00:00.000"
 _BACKUP_FOLDER = "data"
 _BACKUP_FILENAME = "spm_backup.txt"
 # Edits arrive in bursts (a name, then a bib, then a shift); waiting out a short
@@ -145,6 +146,9 @@ class MainWindow(QMainWindow):
         self._open_search = SearchIndex()
         self._save_as_search = SearchIndex()
         self._typed_delay: str = ""
+        self._line_shift = (
+            _NO_SHIFT  # the delay of the line in the form, not AutoShift's
+        )
         self._auto_send_suspended: bool = False
         self._auto_send_timer = QTimer(self)
         self._auto_send_timer.setSingleShot(True)
@@ -225,6 +229,7 @@ class MainWindow(QMainWindow):
         centre.addWidget(QLabel("Group:"))
         self._combo_group = QComboBox()
         self._combo_group.setEditable(False)
+        self._combo_group.activated.connect(self._shift_by_number)
         centre.addWidget(self._combo_group)
 
         lbl, self._edit_yob = _lbl_edit("Year of birth:")
@@ -272,7 +277,7 @@ class MainWindow(QMainWindow):
         centre.addWidget(lbl)
         centre.addWidget(self._edit_chips)
 
-        lbl, self._edit_time_shift = _lbl_edit("Time shift:", "0 00:00:00.000")
+        lbl, self._edit_time_shift = _lbl_edit("Time shift:", _NO_SHIFT)
         centre.addWidget(lbl)
         centre.addWidget(self._edit_time_shift)
 
@@ -632,7 +637,8 @@ class MainWindow(QMainWindow):
         # Always restore the line's own shift first: AutoShift only overwrites it when
         # it can actually compute one, and without this the field would keep the
         # previously edited competitor's shift.
-        self._edit_time_shift.setText(d["time_shift"] or "0 00:00:00.000")
+        self._line_shift = d["time_shift"] or _NO_SHIFT
+        self._edit_time_shift.setText(self._line_shift)
         if self._chk_auto_shift.isChecked():
             # A line that already carries a number keeps it; re-running "Get number"
             # would hand an edited competitor a different bib.
@@ -918,7 +924,7 @@ class MainWindow(QMainWindow):
             team=self._edit_team.text().strip(),
             city=self._edit_city.text().strip(),
             comment=self._edit_comment.text().strip(),
-            time_shift=self._edit_time_shift.text().strip() or "0 00:00:00.000",
+            time_shift=self._edit_time_shift.text().strip() or _NO_SHIFT,
             refs=self._edit_refs.text(),
             chips=self._edit_chips.text(),
         )
@@ -926,6 +932,7 @@ class MainWindow(QMainWindow):
         self._edit_name.clear()
         self._edit_number.clear()
         self._edit_time_shift.setModified(False)  # the line's, not the next one's
+        self._line_shift = _NO_SHIFT
         self._edit_refs.clear()
         self._set_chips("")
         self._save_all_data()
@@ -963,6 +970,8 @@ class MainWindow(QMainWindow):
             and self._combo_group.currentText()
             and not self._edit_time_shift.isModified()
         ):
+            # A group that gives no delay must not leave the former group's.
+            self._edit_time_shift.setText(self._line_shift)
             self._on_auto_shift()
 
     def _on_auto_shift(self) -> None:
