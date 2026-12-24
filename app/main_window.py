@@ -1294,14 +1294,15 @@ class MainWindow(QMainWindow):
         if self._combo_group.findText(group_text) == -1:
             self._combo_group.addItem(group_text)
 
-    def _merge_groups_from_payload(self, data: dict) -> int:
+    def _merge_groups_from_payload(self, data: dict, moved: dict[str, str]) -> int:
         """Add site groups not already present; returns how many were added.
 
         A group already in the list keeps its place but takes the site's bib range,
         because the organizer may have moved or widened it since the last download;
         its local AutoShift override survives (see ``merge_number_range``), also where
         the site gave the group other laps, or another name with the same numbers, which
-        makes it another row.
+        makes it another row. A group without numbers on the site is told by its waiting
+        riders: ``moved`` is the name their group had before, by the name it has now.
         """
         rows = categories_to_group_rows(data.get("categories", []), default_range="")
         site_ranges = dict(rows)
@@ -1327,8 +1328,13 @@ class MainWindow(QMainWindow):
         for group_text, site_range in rows:
             if group_text not in present:
                 present.add(group_text)
-                name = "name", get_field(group_text, 0)
-                local_range = gone.get(name) or gone.get(("numbers", site_range), "")
+                name = get_field(group_text, 0)
+                same = (
+                    ("numbers", site_range)
+                    if site_range
+                    else ("name", moved.get(name, ""))
+                )
+                local_range = gone.get(("name", name)) or gone.get(same, "")
                 merged = merge_number_range(site_range, local_range)
                 self._add_group_row(group_text, merged or DEFAULT_NUMBER_RANGE)
                 added += 1
@@ -1370,7 +1376,12 @@ class MainWindow(QMainWindow):
         updated = sum(a != b for a, b in zip(before, merged, strict=False))
         self._list_open.clear()
         self._list_open.addItems(merged)
-        added_groups = self._merge_groups_from_payload(data)
+        # Field 2 of a line is its group's name.
+        moved = {
+            get_field(new, 2): get_field(old, 2)
+            for old, new in zip(before, merged, strict=False)
+        }
+        added_groups = self._merge_groups_from_payload(data, moved)
         self._update_open_scripts()
         self._save_all_data()
         note = (
