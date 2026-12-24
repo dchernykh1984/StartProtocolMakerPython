@@ -11,6 +11,7 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from app import main_window as mw
@@ -199,6 +200,19 @@ def test_joining_a_team_keeps_its_issued_bib(win, auto_shift):
     win._on_add_into_team()
     assert win._edit_number.text() == "120"
     assert win._edit_refs.text() == "r1,r2"
+
+
+@pytest.mark.parametrize("auto_shift", [False, True])
+def test_joining_a_team_keeps_its_delay_typed_by_hand(win, auto_shift):
+    win._chk_auto_shift.setChecked(auto_shift)
+    win._parse_and_fill_form(_line("First Rider", refs="r1", number="120"))
+    win._edit_time_shift.selectAll()
+    QTest.keyClicks(win._edit_time_shift, "0 00:25:00.000")
+    for name in ("Second Rider", "Third Rider"):
+        win._list_open.addItem(_line(name, refs="r2"))
+        win._list_open.setCurrentRow(win._list_open.count() - 1)
+        win._on_add_into_team()
+        assert win._edit_time_shift.text() == "0 00:25:00.000"
 
 
 @pytest.mark.parametrize(
