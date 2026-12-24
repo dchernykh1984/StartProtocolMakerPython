@@ -933,7 +933,7 @@ class MainWindow(QMainWindow):
         self._list_save_as.addItem(line)
         self._edit_name.clear()
         self._edit_number.clear()
-        self._edit_time_shift.setModified(False)  # the line's, not the next one's
+        self._edit_time_shift.setText(_NO_SHIFT)  # the line's, not the next one's
         self._line_shift = _NO_SHIFT
         self._edit_refs.clear()
         self._set_chips("")

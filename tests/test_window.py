@@ -1701,6 +1701,21 @@ def test_a_number_typed_brings_its_delay_and_a_delay_typed_stays(win):
 
 
 @pytest.mark.parametrize("ticked", [True, False])
+def test_a_saved_riders_delay_does_not_pass_to_the_next(win, ticked):
+    _prepare_auto_shift(win, "1-50", first="", delay="")
+    win._chk_auto_shift.setChecked(ticked)
+    for number, name, typed in (("5", "Late", "0 00:25:00.000"), ("6", "Next", "")):
+        _type(win._edit_number, number)
+        win._edit_name.setText(name)
+        if typed:
+            _type(win._edit_time_shift, typed)
+        win._on_save_to_file()
+    assert [
+        parse_competitor_line(line)["time_shift"] for line in win._save_as_items()[-2:]
+    ] == ["0 00:25:00.000", "0 00:00:00.000"]
+
+
+@pytest.mark.parametrize("ticked", [True, False])
 def test_a_team_joined_before_its_bib_is_typed_gets_the_bibs_delay(win, ticked):
     _prepare_auto_shift(win, "1-50", first="1", delay="30")
     win._chk_auto_shift.setChecked(ticked)

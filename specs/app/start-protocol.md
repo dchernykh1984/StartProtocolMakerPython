@@ -57,7 +57,8 @@ later field stays in place. Readers that exist:
 - **AutoShift** sets the delay to `(number - first number) * delay per number`, never below zero:
   as a line is opened, by "Get number", as a number is typed and as another group is picked; a
   group that gives no delay leaves the line's own. A delay typed by hand, or set by "Current time"
-  or "Clear shift", stays until the line is added. A group range may carry its own
+  or "Clear shift", stays until the line is added; then the field is empty for the next rider, with
+  AutoShift off too (the maintainer, 2026-12-24). A group range may carry its own
   `range#first#delay` override.
 - **Duplicates**: every save checks the protocol list for a repeated bib (field 0) and a repeated
   site registration (field 10); "Check names" and "Check mail" check fields 1 and 8 on demand. A
