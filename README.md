@@ -184,7 +184,7 @@ The application can fetch participant lists directly from the cycling-site API.
 2. Enter the competition token in **Token** - find it on the competition detail page
    when logged in as an organizer or admin.
 3. Press **Load from site (Replace)**, or **Load from site (Merge)** to keep the
-   competitors already loaded.
+   competitors already loaded, brought up to date with the site.
 
 The application calls `GET /api/v1/participants/?competition_token=<token>` and
 populates the start list automatically. Each line keeps the site registration it came

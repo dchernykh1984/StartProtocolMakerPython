@@ -873,23 +873,17 @@ def participant_merge_key(line: str) -> tuple[str, str, str]:
 
 
 def refreshed_line(line: str, site_line: str) -> str:
-    """An open-list line with its registration as the site has it now -- the name, the
-    category, its laps, the payment --; the number, stage, delay and chips stay."""
-    mine, site = parse_competitor_line(line), parse_competitor_line(site_line)
-    numbered = mine["number"] not in ("", NOT_PAID)
-    return build_competitor_line(
-        number=mine["number"] if numbered else site["number"],
-        name=site["name"],
-        group_with_laps=site["group_and_laps"],
-        stage=mine["stage"],
-        year_of_birth=site["year_of_birth"],
-        team=site["team"],
-        city=site["city"],
-        comment=site["comment"],
-        time_shift=mine["time_shift"],
-        refs=mine["refs"],
-        chips=mine["chips"],
-    )
+    """An open-list line with its registration as the site has it now: the payment, the
+    name, the category and its laps, the year, team, city and comment. What the site
+    leaves blank stays as the line has it, and so do its other fields, to the letter."""
+    mine, site = line.split("#"), site_line.split("#")
+    if mine[0] in ("", NOT_PAID):
+        mine[0] = site[0]
+    if site[2] != mine[2]:
+        mine[3] = ""  # another category's laps
+    for field in (1, 2, 3, 5, 6, 7, 8):
+        mine[field] = site[field] or mine[field]
+    return "#".join(mine)
 
 
 def _rows_by_refs(lines: list[str]) -> dict[tuple[str, ...], list[int]]:

@@ -73,7 +73,8 @@ later field stays in place. Readers that exist:
 - **Merge from site** matches a line by its site reference; two registrations of one person stay
   two lines. A line of the open list it matches takes the registration as the site has it now -- the name, the
   category and its laps, the payment (`NOT_PAID` goes and comes), the year, team, city and comment --; its number,
-  stage, delay and chips stay, and the message counts the lines it changed (the maintainer, 2026-12-24). The `(last name, first name, year)` key only links an old unreferenced line when it is
+  stage, delay and chips stay, and so does what the site leaves blank; the message counts the lines it changed (the
+  maintainer, 2026-12-24). The `(last name, first name, year)` key only links an old unreferenced line when it is
   the single match, otherwise the line is added and reported as ambiguous. A reference on two
   protocol lines lights the duplicate warning like a repeated bib. **Replace from site** clears the open list first. Both sync groups and their bib
   ranges, keeping a local AutoShift override, and leave the protocol list as it is: riders in it with another lap
