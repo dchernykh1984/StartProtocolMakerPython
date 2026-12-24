@@ -1728,6 +1728,18 @@ def test_a_team_joined_before_its_bib_is_typed_gets_the_bibs_delay(win, ticked):
     assert win._edit_time_shift.text() == "0 00:05:30.000"
 
 
+def test_the_first_member_of_a_team_brings_the_teams_delay(win):
+    # A prepared list has the delays; with AutoShift off the form's empty one stood for
+    # the team's before there was a team.
+    win._chk_auto_shift.setChecked(False)
+    for name in ("Runner One", "Runner Two"):
+        win._list_open.addItem(f"#{name}#Elite#5#1#1991####0 00:05:00.000###")
+    for _member in range(2):
+        win._list_open.setCurrentRow(0)
+        win._on_add_into_team()
+    assert win._edit_time_shift.text() == "0 00:05:00.000"
+
+
 def test_another_group_picked_brings_its_own_delay(win):
     # The form's order: the number, the name, then the group. The delay of the group
     # shown while the number was typed was saved as the rider's.

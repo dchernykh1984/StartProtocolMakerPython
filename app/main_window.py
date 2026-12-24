@@ -1177,12 +1177,12 @@ class MainWindow(QMainWindow):
         # Saved settings may be the site credentials an earlier edit was waiting for.
         self._schedule_auto_send()
 
-    def _fill_member(self, line: str, team_number: str) -> None:
+    def _fill_member(self, line: str, team_number: str, team_size: int) -> None:
         """Fill the form from a team's next member: the team's bib stays, and its delay
-        unless AutoShift gives it by the bib."""
+        unless AutoShift gives it by the bib; the first member brings the delay."""
         shift, typed = self._edit_time_shift.text(), self._edit_time_shift.isModified()
         self._parse_and_fill_form(line, team_number or None)
-        if typed or not self._chk_auto_shift.isChecked():
+        if typed or (team_size and not self._chk_auto_shift.isChecked()):
             self._line_shift = shift
             self._edit_time_shift.setText(shift)
             self._edit_time_shift.setModified(typed)
@@ -1223,7 +1223,7 @@ class MainWindow(QMainWindow):
                 not self._filled_by_add and team_size >= 2
             )
         # Adding a member must not issue a different bib to a team already numbered.
-        self._fill_member(member_line, self._edit_number.text().strip())
+        self._fill_member(member_line, self._edit_number.text().strip(), team_size)
         self._edit_refs.setText(
             join_refs(
                 list(dict.fromkeys(saved_refs + split_refs(self._edit_refs.text())))
