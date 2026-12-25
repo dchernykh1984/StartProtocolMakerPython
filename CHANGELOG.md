@@ -1,5 +1,52 @@
 # Changelog
 
+## [0.7.0](https://github.com/dchernykh1984/StartProtocolMakerPython/compare/v0.6.5...v0.7.0) (2026-12-25)
+
+
+### Features
+
+* **paths:** the start protocol's path is saved from the program's folder, out of it too, so a copied folder writes its own file ([b9a01cb](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/b9a01cbaaa7857685a37f36533907826e1094512))
+* **site:** Merge brings a known rider's name, category, laps and payment as the site has them now, and names the groups whose riders race other laps ([fdb839c](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/fdb839ce2c9a9765c85caddc6854a058057898b6))
+
+
+### Bug Fixes
+
+* **form:** a bib typed by hand brings its start delay too while AutoShift is on, a delay typed by hand stays the rider's ([ec5bb3c](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/ec5bb3c7dda4ec32517a03c741dcd5cb95c8890c))
+* **form:** a rider copied from the open list once more is the line selected for Delete, no longer his line with the bib ([95feae6](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/95feae6d0f5ad12eff7dc873df47207271b4f02d))
+* **form:** a saved rider's start delay leaves the form, with AutoShift off the next rider typed got it too ([cbd3227](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/cbd3227168c41b30eb8e0aeea571220a5cdd18e6))
+* **form:** a team begun by Join Team keeps the start delay its riders' lines carry, with AutoShift off too ([4f40959](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/4f409596ecc8f2234bd3bf4e6621b36ce3d141e7))
+* **form:** a team joined while AutoShift is off gets its delay by the number once AutoShift is ticked, as any line does ([2f12c3c](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/2f12c3c5737836dd91014e9ecaa97f3f4d999ef2))
+* **form:** a team keeps its worked out or saved start delay as the next member is joined while AutoShift is off, it went back to 0 ([3d9c3bc](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/3d9c3bc8e69d45d6914e9c95dc904a473c77d589))
+* **form:** a team's start delay typed by hand stays as the next member is joined, it went back to 0 ([e389442](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/e389442dfbfb8742bf2777becd76518f338c0fa1))
+* **form:** another group picked brings its own start delay while AutoShift is on, the former group's was saved as the rider's ([0b2498d](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/0b2498dc98a306813090f5d1ca81c90f7658a969))
+* **form:** Get number brings the start delay too while AutoShift is on, an unpaid rider given a number is no longer saved as starting first ([e20c63f](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/e20c63f549bb5bf6216cdf744e16a150902fb68f))
+* **form:** of two lines with one registration the older is selected, so Delete no longer takes out the rider's new line with his number ([fdf2234](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/fdf22342a1bf1188e017d902d66c028b0a0e7099))
+* **form:** two riders who have not paid no longer read as a duplicate id in the protocol list, NOT_PAID is no bib yet ([ab59989](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/ab5998919ad2ae1fe013074d97a4ac497b5d5690))
+* **merge:** a group the site renamed keeps its own first number and delay, a second group of one name takes no other's ([ea56844](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/ea56844260b68bdcb224b42c36e712156cbf3071))
+* **merge:** a group without bibs on the site that is renamed there keeps the bibs and delays typed at the desk ([11530da](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/11530dac12ba7af22d55f653b5f457495c5098b3))
+* **merge:** a line keeps its laps where the registration has no category on the site ([74fdab4](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/74fdab4e5608a4567c1ed7e6c8a91ca265254a6e))
+* **paths:** a file picked through a link to a folder the program lies in is kept from the program, a copy of that folder no longer writes over it ([d575215](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/d575215bed97aeb2fe230d21594167e122ded8c8))
+* **paths:** a file picked through a link to the program's own folder is the folder's own, a copy of the folder no longer writes over it ([a8a87eb](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/a8a87eba031960f5cb5ed73496afd44ebf0e613b))
+* **paths:** a link in a path stays as it is spelt, a file on another volume stays whole, and a share that is gone is not asked at every save ([06dc8b4](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/06dc8b48e6aaa346d849d96cafb4e998e9b128ff))
+* **save:** a start protocol file picked inside the program's folder goes along with a copy of it, so the next event no longer writes over this one's ([7faf34c](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/7faf34ca4bd4f7482e75829376ba0900d50e8d3a))
+* **site:** a start list sent to an address that redirects says which address to put there, not HTTP 422 about the list ([6bdd64a](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/6bdd64ae1af0ae611de73cab7a83a5fa6581fd77))
+* **site:** Merge keeps a group's own first number and start delay when the site gives it other laps, its riders were started at zero ([671728c](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/671728ca7d43166178bae1036d0cde3c0ad08b8c))
+* **site:** Merge wipes nothing the site leaves blank and joins no two chip ids of a line it brings up to date ([af89b1a](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/af89b1a36a7f0c5a6c15b6db43657bd901054e12))
+* **site:** the automatic upload runs off the window's thread, so a link that carries nothing no longer stops the desk for ten seconds of every 25 ([069341d](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/069341de7fbd61d4eed0e4679232740b8eb9b12c))
+* **site:** the message after Merge counts the riders brought up to date in the open list and names the new ones to check ([bc2ea65](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/bc2ea65ec4485fc6cf04c78c375019425d924903))
+* **site:** two desks whose folder was copied no longer replace each other's list on the site: the one behind is told to clear its Device ID ([606b105](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/606b1054dfe2b4e18ecdf95888c2252c972d7b84))
+* **upload:** a backup of the list tried last, saved before its first send, is sent: every try went at revision 0 and was refused ([a2615d7](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/a2615d7a4eac4f150e182cba8d46e9046a4d4a4d))
+* **upload:** a backup that cannot be written no longer raises the upload's counter with every try ([30f8dd1](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/30f8dd13ca736d9c19300ddc25ab0ead214888ce))
+* **upload:** a desk without a network no longer climbs past the other desk's list and replaces it: tries raise the counter only for a changed list ([abd62ec](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/abd62ecbc101e42a7fdadab024c7ff2e8fc453f3))
+* **upload:** the FTP upload goes to the port the address names, and a server that does not answer is given up after ten seconds ([b26b5e4](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/b26b5e41f54b1de3d06987715915e32be44190c8))
+
+
+### Documentation
+
+* **readme:** loading from the site is told by the window's own fields and buttons, with the site's address of today ([eb937a9](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/eb937a9e7b83d2afc263c8fc00119ce4ced329ea))
+* **specs:** of two lines with one registration the one still without a bib is selected, else the older ([d0f0039](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/d0f0039ee65954713735be4e908d3165c32430e2))
+* which desk clears its Device ID once both have sent, and what the settings keep of a picked file ([cf73e54](https://github.com/dchernykh1984/StartProtocolMakerPython/commit/cf73e54c78c5467e0fdc640feedd3a9575324bb0))
+
 ## [0.6.5](https://github.com/dchernykh1984/StartProtocolMakerPython/compare/v0.6.4...v0.6.5) (2026-11-26)
 
 
