@@ -16,6 +16,8 @@ API; the two share conventions, so most of what follows applies there as well.
   `revert` and `docs` are released (with `release-type: python` it lists `docs` under
   Documentation); `build`, `chore`, `ci`, `refactor`, `style` and `test` are not, unless
   marked breaking with `!`.
+- Only the ten newest releases and builds stay: each release deletes the older ones, their
+  tags stay (`keep-ten-builds` in `release-please.yml`).
 - **Never credit an AI anywhere.** No `Co-Authored-By: Claude`, no "Generated with
   Claude Code", no robot emoji, in commit messages, pull request titles or
   descriptions, PR or issue comments, code comments, or docs. This holds even when a
